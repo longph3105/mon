@@ -1,71 +1,69 @@
 # 🐈 mon
 
-A Python + PyTorch library for computer-vision research. It's named after my
-cat, Mon.
+A Python + PyTorch library for computer-vision research, named after my cat,
+Mon.
 
 ## Status
 
-**3.0 is a ground-up rewrite, in early development (pre-alpha): APIs may still
-change.** It replaces the 2.x monorepo with a single package, and modules are
-being ported one at a time.
+**3.0 is a ground-up rewrite in early development (pre-alpha); APIs may
+change.** It replaces the 2.x monorepo with one package, ported module by
+module.
 
-| Version | Where | State |
-| --- | --- | --- |
-| 3.0.1 | [`3.0.1`](https://github.com/longph3105/mon/tree/3.0.1) branch (default) | In development |
-| 3.0.0 | [`v3.0.0`](https://github.com/longph3105/mon/tree/v3.0.0) tag | First 3.0 release (2026-11-22) |
-| 2.15.0 | [`2.15.0`](https://github.com/longph3105/mon/tree/2.15.0) branch | Previous version (2.x monorepo) |
+| Version | Where                                                                    | State                           |
+| ------- | ------------------------------------------------------------------------ | ------------------------------- |
+| 3.0.2   | [`3.0.2`](https://github.com/longph3105/mon/tree/3.0.2) branch (default) | In development                  |
+| 3.0.1   | [`v3.0.1`](https://github.com/longph3105/mon/tree/v3.0.1) tag            | Release (2026-11-24)            |
+| 3.0.0   | [`v3.0.0`](https://github.com/longph3105/mon/tree/v3.0.0) tag            | First 3.0 release (2026-11-22)  |
+| 2.15.0  | [`2.15.0`](https://github.com/longph3105/mon/tree/2.15.0) branch         | Previous version (2.x monorepo) |
 
-Changes since 3.0.0 are listed in [CHANGELOG.md](CHANGELOG.md); earlier ones in
-the [3.0.0 changelog](https://github.com/longph3105/mon/blob/v3.0.0/CHANGELOG.md).
+Changes: [CHANGELOG.md](CHANGELOG.md); earlier releases in the changelog at
+their tag ([3.0.1](https://github.com/longph3105/mon/blob/v3.0.1/CHANGELOG.md),
+[3.0.0](https://github.com/longph3105/mon/blob/v3.0.0/CHANGELOG.md)).
 
 ## Requirements
 
-- Python ≥ 3.13 (except 3.14.1)
-- PyTorch ≥ 2.15 (installed automatically)
-- Platforms: developed on macOS arm64 (MPS); Linux x86_64 (CUDA) runs training
-  and the GPU tests
+- Python ≥ 3.13 (not 3.14.1); PyTorch ≥ 2.15 (installed automatically).
+- Developed on macOS arm64 (MPS); training and GPU tests run on Linux x86_64
+  (CUDA).
 
 ## Installation
 
-With [uv](https://docs.astral.sh/uv/) (recommended for development):
+For development, with [uv](https://docs.astral.sh/uv/):
 
 ```shell
-git clone https://github.com/longph3105/mon.git   # default branch: 3.0.1
+git clone https://github.com/longph3105/mon.git   # default branch: 3.0.2
 cd mon
 uv sync                # core
 uv sync --extra gui    # core + display (matplotlib, PySide6)
 ```
 
-As a dependency of another project:
+As a dependency:
 
 ```shell
-uv add "mon @ git+https://github.com/longph3105/mon@v3.0.0"   # the 3.0.0 release
-uv add "mon @ git+https://github.com/longph3105/mon@3.0.1"    # the development branch
-# or
-pip install "mon[gui] @ git+https://github.com/longph3105/mon@v3.0.0"
+uv add "mon @ git+https://github.com/longph3105/mon@v3.0.1"   # a release
+uv add "mon @ git+https://github.com/longph3105/mon@3.0.2"    # the development branch
+pip install "mon[gui] @ git+https://github.com/longph3105/mon@v3.0.1"
 ```
 
-OpenCV is installed as `opencv-python-headless`, so `cv2.imshow` does not work
-on Linux. Use the `gui` extra and matplotlib to display images.
+OpenCV comes as `opencv-python-headless`, so `cv2.imshow` doesn't work on
+Linux; use the `gui` extra and matplotlib to show images.
 
 ## Configuration
 
-Pretrained weights are looked up in `$ZOO_DIR`, datasets in `$DATASETS_DIR`, and
-run outputs go to `$RUNS_DIR`; if unset, they default to `$DATA_DIR/zoo`,
+Weights are read from `$ZOO_DIR`, datasets from `$DATASETS_DIR`, and run
+output goes to `$RUNS_DIR`. Unset, they default to `$DATA_DIR/zoo`,
 `$DATA_DIR/datasets` and `$DATA_DIR/runs`:
 
 ```shell
-export DATA_DIR=/path/to/data       # or set ZOO_DIR / DATASETS_DIR / RUNS_DIR individually
+export DATA_DIR=/path/to/data       # or set ZOO_DIR / DATASETS_DIR / RUNS_DIR
 ```
 
-Set them where every process sees them, not only interactive terminals:
+Set them where every process sees them, not only interactive shells: macOS
+`~/.zshenv` (zsh) or `~/.bash_profile` (bash); Linux `~/.profile` or
+`~/.bashrc`; containers `docker run -e DATA_DIR=/data …`; per project, a
+git-ignored `.env` with `uv run --env-file .env …`.
 
-- macOS: `~/.zshenv` (zsh) or `~/.bash_profile` (bash). Linux servers:
-  `~/.profile` or `~/.bashrc`.
-- Containers: `docker run -e DATA_DIR=/data …`. Per-project overrides: a
-  git-ignored `.env` file with `uv run --env-file .env …`.
-
-Check what `mon` will use (exit code 1 if something is unset or missing):
+Check what `mon` will use (exits 1 if something is unset or missing):
 
 ```shell
 uv run python -m mon.core.path
@@ -81,11 +79,10 @@ dev  = mc.select_device("auto")        # cuda:0 → mps → cpu
 seed = mc.seed_everything(cfg.get("seed"))
 ```
 
-Names load lazily, so `import mon.core` stays fast until a name that needs
-PyTorch is used.
+Names load lazily, so `import mon.core` stays fast until one needs PyTorch.
 
-Models load by name with their released weights (downloaded if they aren't in
-the zoo):
+Models load by name with their released weights (downloaded if not in the
+zoo):
 
 ```python
 import mon.models
@@ -95,9 +92,8 @@ model = mon.models.load("zero_dce", device="auto")  # weights="default" → rele
 enhanced = model(image)["enhanced"]                 # image: [B, 3, H, W] float in [0, 1]
 ```
 
-Train, predict, evaluate and benchmark from the command line (OmegaConf dotlist
-arguments; each run saves its resolved config in its run directory under
-`$RUNS_DIR`):
+Command line (OmegaConf dotlist arguments; each run saves its resolved config
+in its run directory under `$RUNS_DIR`):
 
 ```shell
 uv run mon train model=zero_dce device=cuda:0
@@ -108,13 +104,11 @@ uv run mon benchmark model=zero_dce data=testkit_efficiency output=zero_dce.yaml
 uv run mon benchmark model=colie data=testkit_efficiency  # zero-shot: times the per-image fit
 ```
 
-Datasets, transforms and loaders: [docs/data.md](docs/data.md). Efficiency of
-every LLE model, 256² to 8K on an RTX 3090:
+More: datasets, transforms and loaders in [docs/data.md](docs/data.md);
+efficiency of every LLE model (256² to 8K, RTX 3090) in
 [docs/efficiency.md](docs/efficiency.md).
 
 ## Citation
-
-If you find this work useful, please consider citing:
 
 ```bibtex
 @misc{Pham2022,

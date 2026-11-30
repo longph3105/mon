@@ -1,13 +1,13 @@
 # CONVENTIONS.md - mon
 
-Code conventions for `src/mon/` and its tests in `tests/`. Follow them when
-writing or changing code; `AGENTS.md` has the general rules.
+Code conventions for `src/mon/` and `tests/`; `AGENTS.md` has the general
+rules.
 
 ## General
 
-- Follow [PEP 8](https://peps.python.org/pep-0008/), except: lines up to 120
-  characters, and the owner's alignment of `=` and `:` stays. Wrapped
-  brackets use a hanging indent with a trailing comma (one item per line).
+- [PEP 8](https://peps.python.org/pep-0008/), except lines up to 120
+  characters and the owner's alignment of `=` and `:` stays. Wrapped brackets:
+  hanging indent, one item per line, trailing comma.
 - `uv run ruff check` must pass (rules in `pyproject.toml`). No formatter or
   import sorting (`ruff format`, `I`): they undo the aligned `=` and `:`.
 - Google-style docstrings; every module has a one-line docstring, plus
@@ -19,8 +19,7 @@ writing or changing code; `AGENTS.md` has the general rules.
   layering in `ALLOWED_IMPORTS`). Inside `mon`, import from submodules
   (`from mon.core.path import Path`), never from a namespace. Top-level `mon`
   exposes only subpackages.
-- Section comments in large modules: `# --- Section Name ---`. Keep the owner's
-  alignment of `=` and `:`.
+- Section comments in large modules: `# --- Section Name ---`.
 - Configs: OmegaConf via `mon.core.config.load_config`/`save_config`; schemas
   are dataclasses next to their code; resolve devices, weights and run dirs
   explicitly after loading (no property setters).
@@ -41,15 +40,16 @@ writing or changing code; `AGENTS.md` has the general rules.
 ## Data
 
 - A dataset subclasses `FolderDataset` (`ClassFolderDataset` for
-  `<split>/<class>/`), sets `folder` (its root under `datasets_dir()`: the
-  archive id, or a subfolder of it, e.g. `lsrw/huawei`; a split view of
-  another dataset shares its folder, e.g. `sice_under`) and
-  `layout` (its family's normalized layout: `paired_layout(...)`,
-  `detection_layout(...)`, `classification_layout(...)`), and registers with
-  `register_dataset` under the same id, in the `mon.data.zoo` module of its
-  family (named after an id, e.g. `lol` for `lol_v1`/`lol_v2_real`; never per
-  task: tasks are tags), imported in `zoo/__init__.py`. Record known train/test
-  overlaps in its docstring.
+  `<split>/<class>/`) and sets:
+  - `folder`: its root under `datasets_dir()`, the archive id or a subfolder
+    (`lsrw/huawei`); a split view shares its parent's folder (`sice_under`);
+  - `layout`: its family's layout (`paired_layout(...)`,
+    `detection_layout(...)`, `classification_layout(...)`).
+
+  It registers with `register_dataset` under the same id, in its family's
+  `mon.data.zoo` module (named after an id, e.g. `lol` for
+  `lol_v1`/`lol_v2_real`; never per task, tasks are tags), imported in
+  `zoo/__init__.py`. Its docstring records known train/test overlaps.
 - Loaders: `create_dataloader` (seeded). Image/video I/O: `mon.data.io`
   (OpenCV), never `torchvision.io` codecs. `uint16` tensors:
   `.float()`/`v2.ToDtype` before arithmetic.
@@ -74,12 +74,12 @@ writing or changing code; `AGENTS.md` has the general rules.
   arch=...)` line in `mon/models/registry.py`, not a decorator
   (`tests/models/test_registry.py` checks the index).
 - Weights: a `WeightsEnum` of `Weights("<task>/<model>/<file>.pt")` (under
-  `zoo_dir()`; naming: `data/README.md`, Zoo) with `sha256`, and `url` only when
-  the zoo file is the released file byte for byte (a download is checked
-  against `sha256`). A converted file (unwrapped, merged, pruned) has no `url`;
-  its `meta` gives `source` and `source_sha256` (full, not shortened); an
-  unreleased one (the owner's training) gives only `source`. The class
-  sets `weights_enum: ClassVar[type[WeightsEnum]]`; load through
+  `zoo_dir()`; naming: `data/README.md`, Zoo) with `sha256`. `url` only when
+  the zoo file is the released file byte for byte (downloads are checked
+  against `sha256`). A converted file (unwrapped, merged, pruned) has no
+  `url`, and `meta` gives `source` and the full `source_sha256`; an unreleased
+  one (the owner's training) gives only `source`. The model class sets
+  `weights_enum: ClassVar[type[WeightsEnum]]`; load with
   `mon.models.load(name, weights=...)` and `resolve_weights(spec, Enum)`. A
   missing file raises, never skips.
 - Large images: `mon.nn.tiling.tiled_forward`, never a per-model
@@ -92,12 +92,12 @@ writing or changing code; `AGENTS.md` has the general rules.
   by `reduction="mean"|"sum"|"none"`. Shared ones live in
   `mon.nn.losses.<family>`; one model's loss stays in its module until a second
   model needs it.
-- Ported code follows the official code. Parity: losses against a reference copy
-  of that code; models against reference values with the released weights, from
-  a script next to the test (`tests/models/lle/zero_dce_reference.py`) run on
-  the official code or `mon_old` (its `mon` conda env, when its code is a
-  faithful copy), kept as literals. Record differences from the official code
-  and `mon_old` in the module docstring.
+- Ported code follows the official code. Parity tests: losses against a
+  reference copy of it; models against reference values with the released
+  weights, kept as literals and made by a script next to the test
+  (`tests/models/lle/zero_dce_reference.py`) run on the official code, or on
+  `mon_old` (its `mon` conda env) when that is a faithful copy. The module
+  docstring records differences from both.
 
 ## Metrics
 
@@ -108,18 +108,17 @@ writing or changing code; `AGENTS.md` has the general rules.
 
 ## Training and runners
 
-- One loop (`mon.runners.trainer`); a model adds a `TrainRecipe`
+- One loop (`mon.runners.trainer`). A model adds a `TrainRecipe`
   (`mon.nn.training`: step, loss, init, official defaults; alternating
-  optimizers via `optimizers` + `schedule`) named by its `MODELS` entry
-  (`train=`). Recipe defaults reproduce the official script (check with
-  `tests/runners/test_trainer_parity.py`). Training resizes, never pads;
-  checkpoints resume exactly.
-- Runners take a dataclass config (`TrainConfig`, `PredictConfig`,
-  `EvaluateConfig`) via `load_config` (YAML + dotlist), resolve it
-  (`seed_everything`, `select_device`, run dir) and save it with the seed in the
-  run dir: `train` and `predict` as `config.yaml`; `evaluate` and `benchmark`
-  inside their result file (`metrics.yaml`, the `output` YAML), since evaluation
-  writes into a predict run dir and a benchmark's `output` is optional.
+  optimizers via `optimizers` + `schedule`), named by its `MODELS` entry
+  (`train=`). Recipe defaults reproduce the official script
+  (`tests/runners/test_trainer_parity.py`); checkpoints resume exactly.
+- Runners load a dataclass config (`TrainConfig`, `PredictConfig`,
+  `EvaluateConfig`) with `load_config` (YAML + dotlist), resolve it
+  (`seed_everything`, `select_device`, run dir) and save it with the seed:
+  `train` and `predict` as `config.yaml` in the run dir; `evaluate` and
+  `benchmark` inside their result file (`metrics.yaml`, the `output` YAML),
+  since evaluation writes into a predict run dir and `output` is optional.
 - Run dirs: `runs_dir() / "train"` or `"predict"`, or a hand-set
   `"eval"`/`"benchmark"` dir (`$RUNS_DIR`, else `$DATA_DIR/runs`; layout:
   `data/README.md`, Runs). Evaluation writes next to the predictions. An
