@@ -11,6 +11,7 @@ One module per model family; each is listed in ``mon.models.MODELS`` and importe
 - ``retinexnet``: RetinexNet (Retinex decomposition, then illumination adjustment).
 - ``rf_zero_dce``: RF Zero-DCE (a trained Zero-DCE run on the inverted image too, so it also darkens).
 - ``ruas``: RUAS (unrolled Retinex illumination stages and a denoiser, cells from architecture search).
+- ``sce``: SCE (sparse dual control curves as lookup tables, color-spatial interpolation; real-time UHD).
 - ``sci``: SCI and SCI++ (self-calibrated illumination).
 - ``self_dace``: Self-DACE (adaptive adjustment curves, then a DnCNN-style denoiser; two training stages).
 - ``self_dace_pp``: Self-DACE++ (lifting and suppressing curves from disordered modules fused into a loop; Small, Tiny).
