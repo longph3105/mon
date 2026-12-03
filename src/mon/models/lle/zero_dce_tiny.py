@@ -19,6 +19,13 @@ No code or weights are released; this follows the paper. Choices it leaves open:
   default, as Zero-DCE's ``weights_init``. Training runs at full resolution (``scale_factor=1``), as Zero-DCE++'s
   official script; the paper's default test downsampling is 12.
 
+Results (owner's run of ``ZERO_DCE_TINY_RECIPE``, best epoch 93; 2026-12-04; PSNR / SSIM of 8-bit outputs at native
+size, ``scale_factor=12``): ``sice_under`` 16.20 / 0.594 and ``lol_v1`` 17.24 / 0.688. The released Zero-DCE++ under
+the same protocol: 17.51 / 0.601 and 15.35 / 0.672. The paper (its own 2,300-image SICE Part 2 set at 1200×900):
+Zero-DCE Tiny 16.50 / 0.61, Zero-DCE++ 16.42 / 0.58. So the paper's SICE result is not reproduced (1.3 dB below
+Zero-DCE++ here, 0.08 above in the paper), likely from the guessed optimizer settings or channel loss; on LOL-v1 the
+run is 1.9 dB above Zero-DCE++.
+
 Examples:
     >>> import torch
     >>> model = ZeroDCETiny(scale_factor=12).eval()
@@ -38,15 +45,35 @@ __all__ = [
     "ChannelConsistencyLoss",
     "ZeroDCETiny",
     "ZeroDCETinyLoss",
+    "ZeroDCETiny_Weights",
 ]
+
+from typing import ClassVar
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from mon.core.weights import Weights, WeightsEnum
 from mon.models.lle.zero_dce import ZeroDCELoss, _conv_weights_init, _DSConv, apply_curves
 from mon.nn.losses.reduction import Reduction, check_reduction, reduce_loss
 from mon.nn.training import StepOutput, TrainRecipe
+
+
+# --- Weights ---
+
+class ZeroDCETiny_Weights(WeightsEnum):
+    """Zero-DCE Tiny weights (none are released; the owner's own run)."""
+
+    SICE_ME = Weights(
+        path   = "lle/zero_dce_tiny/zero_dce_tiny_sice_me.pt",
+        name   = "Zero-DCE Tiny, own run of ZERO_DCE_TINY_RECIPE (SICE-ME at 512, 100 epochs), best epoch 93",
+        sha256 = "6b1caff25aa66d476e9fc03c25c283cb787e80d3275f9ab360b865bcb2dc6a97",
+        meta   = {"source": "runs/train/zero_dce_tiny/sice_me_train/2026-12-04_013550_paper/best.pt (mon a83d575)",
+                  "train": "sice_me", "test_scale_factor": 12,
+                  "eval": {"sice_under": {"psnr": 16.20, "ssim": 0.594}, "lol_v1": {"psnr": 17.24, "ssim": 0.688}}},
+    )
+    DEFAULT = SICE_ME
 
 
 # --- Model ---
@@ -83,6 +110,8 @@ class ZeroDCETiny(nn.Module):
         ``forward(image [B, C, H, W] in [0, 1])`` → ``{"enhanced": [B, C, H, W], "curve": [B, C, H, W]}``;
         any ``H, W >= scale_factor``.
     """
+
+    weights_enum: ClassVar[type[WeightsEnum]] = ZeroDCETiny_Weights
 
     def __init__(self, channels: int = 3, hidden_dim: int = 32, num_iters: int = 8, scale_factor: float = 1.0) -> None:
         super().__init__()
@@ -211,6 +240,9 @@ ZERO_DCE_TINY_RECIPE = TrainRecipe(
                "1600, 5",
     notes    = ("no official code: Adam's default rate (1e-3) is taken literally, with no weight decay or gradient "
                 "clipping (Zero-DCE++'s script uses 1e-4, weight decay 1e-4, clip 0.1); the channel consistency loss's "
-                "softmax is a guess. Resizing is torchvision bicubic + antialias"),
+                "softmax is a guess. Resizing is torchvision bicubic + antialias. This recipe (2026-12-04, best epoch "
+                "93, test scale_factor 12): sice_under PSNR 16.20 / SSIM 0.594, lol_v1 17.24 / 0.688; released "
+                "Zero-DCE++ 17.51 / 0.601 and 15.35 / 0.672; paper SICE Part 2: Tiny 16.50 / 0.61, Zero-DCE++ "
+                "16.42 / 0.58"),
 )
 """Zero-DCE Tiny training from the paper: Adam (defaults, constant rate), batch 8, 100 epochs on SICE-ME at 512."""
