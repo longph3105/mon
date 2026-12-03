@@ -66,7 +66,7 @@ def test_invalid_configs(cfg: dict, match: str):
 def test_registry_recipes_resolve():
     trainable = [e.name for e in MODELS.entries() if e.meta.get("train")]
     assert trainable == ["rf_zero_dce", "sce", "sci", "sci++", "self_dace", "self_dace++", "zero_dce",
-                         "zero_dce++", "zero_didce", "zero_ig", "zero_leinr"]
+                         "zero_dce++", "zero_dce_tiny", "zero_didce", "zero_ig", "zero_leinr"]
     for name in trainable:
         for recipe in trainer.recipe_names(name):
             assert isinstance(trainer._recipe(name, recipe or None), TrainRecipe)
@@ -283,7 +283,9 @@ def test_fr_metrics_without_targets_raise(folder: StdPath, tmp_path: StdPath):
         train(_cfg(folder, tmp_path, val_data=str(folder)))
 
 
-@pytest.mark.parametrize("model", ["rf_zero_dce", "sci", "sci++", "self_dace", "zero_dce++", "zero_ig"])
+@pytest.mark.parametrize("model", [
+    "rf_zero_dce", "sci", "sci++", "self_dace", "zero_dce++", "zero_dce_tiny", "zero_ig",
+])
 def test_each_recipe_trains_one_epoch(model: str, folder: StdPath, tmp_path: StdPath):
     run = train(_cfg(folder, tmp_path, model=model, batch_size=1))
     row = next(csv.DictReader((run / "log.csv").open()))

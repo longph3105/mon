@@ -10,8 +10,8 @@ Examples:
     >>> from mon.core.enums import Task
     >>> MODELS.names(tasks=Task.LLE)  # doctest: +NORMALIZE_WHITESPACE
     ['clode', 'colie', 'dccnet', 'flol', 'hvi_cidnet', 'pairlie', 'retinexnet', 'rf_zero_dce', 'ruas', 'sce', 'sci',
-     'sci++', 'self_dace', 'self_dace++', 'sgz', 'zero_dce', 'zero_dce++', 'zero_didce',
-     'zero_ig', 'zero_leinr']
+     'sci++', 'self_dace', 'self_dace++', 'sgz', 'zero_dce', 'zero_dce++',
+     'zero_dce_tiny', 'zero_didce', 'zero_ig', 'zero_leinr']
     >>> load("mertens")  # no parameters: nothing to load
     Mertens(contrast=1.0, saturation=1.0, exposure=1.0, sigma=0.2, levels=None)
     >>> model = load("zero_dce", weights=None)  # random init; weights="default" loads SICE_ME
@@ -82,6 +82,8 @@ MODELS.add_lazy("zero_dce"  , "mon.models.lle.zero_dce:ZeroDCE"  , tasks={Task.L
                 train="mon.models.lle.zero_dce:ZERO_DCE_RECIPE")
 MODELS.add_lazy("zero_dce++", "mon.models.lle.zero_dce:ZeroDCEPP", tasks={Task.LLE}, arch="zero_dce",
                 train="mon.models.lle.zero_dce:ZERO_DCEPP_RECIPE")
+MODELS.add_lazy("zero_dce_tiny", "mon.models.lle.zero_dce_tiny:ZeroDCETiny", tasks={Task.LLE}, arch="zero_dce_tiny",
+                train="mon.models.lle.zero_dce_tiny:ZERO_DCE_TINY_RECIPE")
 MODELS.add_lazy("zero_didce", "mon.models.lle.zero_didce:ZeroDiDCE", tasks={Task.LLE}, arch="zero_didce",
                 train="mon.models.lle.zero_didce:ZERO_DIDCE_RECIPE")
 MODELS.add_lazy("zero_leinr", "mon.models.lle.zero_leinr:ZeroLEINR", tasks={Task.LLE}, arch="zero_leinr",

@@ -17,6 +17,7 @@ One module per model family; each is listed in ``mon.models.MODELS`` and importe
 - ``self_dace_pp``: Self-DACE++ (lifting and suppressing curves from disordered modules fused into a loop; Small, Tiny).
 - ``sgz``: SGZ (the Zero-DCE++ network trained with a semantic loss; released weights).
 - ``zero_dce``: Zero-DCE and Zero-DCE++ (zero-reference curve estimation).
+- ``zero_dce_tiny``: Zero-DCE Tiny (Zero-DCE++'s curves from a CSP network of Ghost modules; from the paper).
 - ``zero_didce``: Zero-DiDCE (an adaptive curve toward a target light level, set by the image mean).
 - ``zero_ig``: Zero-IG (joint denoising and enhancement fitted per image; dataset-trained weights too).
 - ``zero_leinr``: Zero-LEINR (two Zero-DCE branches fused by brightness and color, then a Neighbor2Neighbor denoiser).
