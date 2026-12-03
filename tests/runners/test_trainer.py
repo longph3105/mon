@@ -1,6 +1,7 @@
 """Tests for ``mon.runners.trainer`` and ``mon train`` (tiny synthetic data; CPU unless marked ``gpu``)."""
 
 import csv
+import dataclasses
 import math
 from pathlib import Path as StdPath
 
@@ -65,7 +66,7 @@ def test_invalid_configs(cfg: dict, match: str):
 def test_registry_recipes_resolve():
     trainable = [e.name for e in MODELS.entries() if e.meta.get("train")]
     assert trainable == ["rf_zero_dce", "sce", "sci", "sci++", "self_dace", "self_dace++", "zero_dce",
-                         "zero_dce++", "zero_didce", "zero_ig"]
+                         "zero_dce++", "zero_didce", "zero_ig", "zero_leinr"]
     for name in trainable:
         for recipe in trainer.recipe_names(name):
             assert isinstance(trainer._recipe(name, recipe or None), TrainRecipe)
@@ -195,6 +196,66 @@ def test_recipe_optimizer_groups_are_validated():
         TrainRecipe(loss=torch.nn.L1Loss, step=step, optimizers={"a": ("x",)})
     with pytest.raises(ValueError, match="disjoint"):
         TrainRecipe(loss=torch.nn.L1Loss, step=step, optimizers={"a": ("x",), "b": ("x",)}, schedule=lambda s: "a")
+
+
+def test_recipe_step_mapping_needs_one_step_per_optimizer():
+    def step(model, loss, batch):  # noqa: ANN001, ANN202
+        return {}
+
+    with pytest.raises(ValueError, match="one step per optimizer"):
+        TrainRecipe(loss=torch.nn.L1Loss, step={"a": step}, optimizers={"a": ("x",), "b": ("y",)},
+                    schedule=lambda s: "a")
+    with pytest.raises(ValueError, match="one step per optimizer"):
+        TrainRecipe(loss=torch.nn.L1Loss, step={"a": step})
+
+
+class _TwoParts(torch.nn.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.a = torch.nn.Conv2d(3, 3, 1)
+        self.b = torch.nn.Conv2d(3, 3, 1)
+
+
+def _two_part_recipe(seen: list) -> TrainRecipe:
+    def step_a(model, loss, batch):  # noqa: ANN001, ANN202
+        seen.append(("a", batch["epoch"], batch["epochs"], model.b.weight.requires_grad))
+        batch["shared"] = batch["image"] * 2
+        return {"loss": model.a(batch["image"]).square().mean()}
+
+    def step_b(model, loss, batch):  # noqa: ANN001, ANN202
+        seen.append(("b", "shared" in batch, model.a.weight.requires_grad))
+        return {"loss": model.b(batch["shared"]).abs().mean(), "extra": torch.tensor(1.0)}
+
+    return TrainRecipe(loss=torch.nn.L1Loss, step={"a": step_a, "b": step_b},
+                       optimizers={"a": ("a",), "b": ("b",)}, schedule=lambda s: ("a", "b"),
+                       defaults={"per_optimizer": {"b": {"optimizer": {"lr": 0.5}, "grad_clip": None}}})
+
+
+def test_several_updates_per_step_with_per_optimizer_settings(folder: StdPath, tmp_path: StdPath,
+                                                              monkeypatch: pytest.MonkeyPatch):
+    seen: list = []
+    recipe, real_entry = _two_part_recipe(seen), MODELS.entry
+    monkeypatch.setattr(trainer, "_recipe", lambda name, r=None: recipe)
+    monkeypatch.setattr(MODELS, "entry", lambda name: dataclasses.replace(real_entry(name), obj=_TwoParts))
+    run = train(_cfg(folder, tmp_path, model="zero_dce", epochs=2, grad_clip=0.1,
+                     optimizer={"name": "sgd", "lr": 0.1}))
+    ckpt = torch.load(run / "last.ckpt", weights_only=True)
+    assert ckpt["optimizer"]["a"]["param_groups"][0]["lr"] == 0.1
+    assert ckpt["optimizer"]["b"]["param_groups"][0]["lr"] == 0.5
+    assert seen[0] == ("a", 0, 2, False) and seen[1] == ("b", True, False) and seen[-2][1] == 1
+    row = next(csv.DictReader((run / "log.csv").open()))
+    assert {"train/loss", "train/loss_a", "train/loss_b", "train/b_extra"} <= set(row)
+    assert math.isclose(float(row["train/loss"]), float(row["train/loss_a"]) + float(row["train/loss_b"]),
+                        rel_tol=1e-6)
+
+
+def test_per_optimizer_names_are_checked(folder: StdPath, tmp_path: StdPath):
+    with pytest.raises(ValueError, match="not optimizers"):
+        train(_cfg(folder, tmp_path, model="sci++", per_optimizer={"x": {"grad_clip": 1.0}}))
+    with pytest.raises(ValueError, match="unknown keys"):
+        resolve_train_config({"model": "sci++", "data": "x", "per_optimizer": {"ha": {"lr": 1.0}}})
+    with pytest.raises(ValueError, match="per_optimizer.ha.optimizer.name"):
+        resolve_train_config({"model": "sci++", "data": "x", "per_optimizer": {"ha": {"optimizer": {"name": "x"}}}})
 
 
 def test_existing_run_dir_raises(folder: StdPath, tmp_path: StdPath):

@@ -80,7 +80,7 @@ def test_entries_by_task_and_arch():
     assert MODELS.names(tasks=Task.LLE) == [
         "clode", "colie", "dccnet", "flol", "hvi_cidnet", "pairlie", "retinexnet", "rf_zero_dce", "ruas", "sce",
         "sci", "sci++", "self_dace", "self_dace++", "sgz", "zero_dce", "zero_dce++",
-        "zero_didce", "zero_ig",
+        "zero_didce", "zero_ig", "zero_leinr",
     ]
     assert MODELS.names(arch="zero_dce") == ["rf_zero_dce", "zero_dce", "zero_dce++"]
     assert MODELS.get("Zero_DCE++").__name__ == "ZeroDCEPP"

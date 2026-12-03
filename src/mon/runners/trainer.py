@@ -122,6 +122,9 @@ class TrainConfig:
         epochs: Training epochs.
         optimizer, scheduler: See ``OptimizerConfig``, ``SchedulerConfig``.
         grad_clip: Max gradient norm (``clip_grad_norm_``); ``None``: no clipping.
+        per_optimizer: For a recipe with several optimizers, ``{name: {"optimizer": {…},
+            "scheduler": {…}, "grad_clip": …}}``: settings of that optimizer over the ones above
+            (each part optional, partial dicts merged).
         eval_mode_after: Train in eval mode (batch norm uses its running statistics and stops
             updating them) after this many epochs; ``None``: train mode throughout. Only for recipes
             whose official script does this (Zero-IG: ``1``).
@@ -160,6 +163,7 @@ class TrainConfig:
     optimizer   : OptimizerConfig = field(default_factory=OptimizerConfig)
     scheduler   : SchedulerConfig = field(default_factory=SchedulerConfig)
     grad_clip   : float | None = None
+    per_optimizer: dict[str, Any] = field(default_factory=dict)
     eval_mode_after: int | None = None
     amp         : bool = False
     seed        : int | None = None
@@ -246,19 +250,41 @@ def resolve_train_config(cfg: TrainConfig | DictConfig | Mapping[str, Any]) -> T
     return obj
 
 
+_PER_OPTIMIZER_KEYS = {"optimizer", "scheduler", "grad_clip"}
+
+
+def _optim_settings(cfg: TrainConfig, name: str) -> tuple[OptimizerConfig, SchedulerConfig, float | None]:
+    """Optimizer, scheduler, and clipping of optimizer ``name``: the config's, under ``per_optimizer[name]``."""
+    over = cfg.per_optimizer.get(name) or {}
+    extra = sorted(set(over) - _PER_OPTIMIZER_KEYS)
+    if extra:
+        raise ValueError(f"per_optimizer.{name}: unknown keys {extra}; allowed {sorted(_PER_OPTIMIZER_KEYS)}")
+    opt = OmegaConf.to_object(OmegaConf.merge(OmegaConf.structured(cfg.optimizer), over.get("optimizer") or {}))
+    sch = OmegaConf.to_object(OmegaConf.merge(OmegaConf.structured(cfg.scheduler), over.get("scheduler") or {}))
+    assert isinstance(opt, OptimizerConfig) and isinstance(sch, SchedulerConfig)
+    return opt, sch, over.get("grad_clip", cfg.grad_clip)
+
+
+def _validate_optim(where: str, opt: OptimizerConfig, sch: SchedulerConfig) -> None:
+    if opt.name not in ("adam", "adamw", "sgd"):
+        raise ValueError(f"{where}optimizer.name must be adam, adamw or sgd, got {opt.name!r}")
+    if sch.name not in ("none", "step", "multistep", "cosine"):
+        raise ValueError(f"{where}scheduler.name must be none, step, multistep or cosine, got {sch.name!r}")
+    if sch.interval not in ("epoch", "step"):
+        raise ValueError(f"{where}scheduler.interval must be 'epoch' or 'step', got {sch.interval!r}")
+    if sch.interval == "step" and sch.name == "cosine":
+        raise ValueError(f"{where}scheduler.interval='step' needs step or multistep (cosine anneals over epochs)")
+
+
 def _validate(cfg: TrainConfig) -> None:
     if not (cfg.batch_size == "auto" or (isinstance(cfg.batch_size, int) and cfg.batch_size >= 1)):
         raise ValueError(f"batch_size must be an int >= 1 or 'auto', got {cfg.batch_size!r}")
     if cfg.epochs < 1 or cfg.val_every < 1 or cfg.save_every < 0:
         raise ValueError("epochs and val_every must be >= 1, save_every >= 0")
-    if cfg.optimizer.name not in ("adam", "adamw", "sgd"):
-        raise ValueError(f"optimizer.name must be adam, adamw or sgd, got {cfg.optimizer.name!r}")
-    if cfg.scheduler.name not in ("none", "step", "multistep", "cosine"):
-        raise ValueError(f"scheduler.name must be none, step, multistep or cosine, got {cfg.scheduler.name!r}")
-    if cfg.scheduler.interval not in ("epoch", "step"):
-        raise ValueError(f"scheduler.interval must be 'epoch' or 'step', got {cfg.scheduler.interval!r}")
-    if cfg.scheduler.interval == "step" and cfg.scheduler.name == "cosine":
-        raise ValueError("scheduler.interval='step' needs step or multistep (cosine anneals over epochs)")
+    _validate_optim("", cfg.optimizer, cfg.scheduler)
+    for name in cfg.per_optimizer:
+        opt, sch, _ = _optim_settings(cfg, name)
+        _validate_optim(f"per_optimizer.{name}.", opt, sch)
     if cfg.eval_mode_after is not None and cfg.eval_mode_after < 0:
         raise ValueError(f"eval_mode_after must be >= 0 or None, got {cfg.eval_mode_after}")
     if cfg.cache_device not in ("cpu", "device"):
@@ -343,10 +369,14 @@ def _auto_batch_size(model: nn.Module, loss_fn: nn.Module, recipe: TrainRecipe, 
             torch.cuda.reset_peak_memory_stats(device)
             try:
                 batch = _to_device(collate([sample] * size), device)
-                with torch.autocast(device.type, dtype=torch.float16, enabled=amp):
-                    out = recipe.step(probe, loss_fn, batch)
-                loss = out["loss"] if recipe.optimizers is None else sum(out[f"loss_{n}"] for n in recipe.optimizers)
-                loss.backward()  # type: ignore[union-attr]  # Tensor.backward is unannotated
+                for fn in recipe.step.values() if isinstance(recipe.step, Mapping) else [recipe.step]:
+                    with torch.autocast(device.type, dtype=torch.float16, enabled=amp):
+                        out = fn(probe, loss_fn, batch)
+                    multi = recipe.optimizers is not None and not isinstance(recipe.step, Mapping)
+                    loss = sum(out[f"loss_{n}"] for n in recipe.optimizers or ()) if multi else out["loss"]
+                    loss.backward()  # type: ignore[union-attr]  # Tensor.backward is unannotated
+                    probe.zero_grad(set_to_none=True)
+                    out = loss = None  # type: ignore[assignment]
                 peak = torch.cuda.max_memory_allocated(device)
             except torch.cuda.OutOfMemoryError:
                 break
@@ -401,6 +431,24 @@ def _param_groups(model: nn.Module, recipe: TrainRecipe) -> dict[str, list[nn.Pa
     if left:
         logger.warning("%d parameters are in no recipe optimizer and stay fixed", left)
     return groups
+
+
+def _update(model: nn.Module, loss_fn: nn.Module, recipe: TrainRecipe, batch: dict[str, Any], active: str,
+            groups: Mapping[str, list[nn.Parameter]] | None, amp: bool) -> tuple[Tensor, dict[str, Tensor]]:
+    """One forward for optimizer ``active`` (``""``: the only one; ``groups`` ``None``): its loss, and the
+    terms to log. With ``groups``, only ``active``'s parameters require grad."""
+    multi = groups is not None
+    if groups is not None:
+        _set_trainable(groups, active)
+    fn = recipe.step[active] if isinstance(recipe.step, Mapping) else recipe.step
+    with torch.autocast(batch["image"].device.type, dtype=torch.float16, enabled=amp):
+        out = fn(model, loss_fn, batch)
+    if isinstance(recipe.step, Mapping):
+        terms = {f"{active}_{k}": v for k, v in out.items() if k != "loss"}
+        return out["loss"], {f"loss_{active}": out["loss"], **terms}
+    if multi:
+        return out[f"loss_{active}"], dict(out)
+    return out["loss"], {k: v for k, v in out.items() if k != "loss"}
 
 
 def _set_trainable(groups: Mapping[str, list[nn.Parameter]], active: str) -> None:
@@ -564,10 +612,16 @@ def train(cfg: TrainConfig | DictConfig | Mapping[str, Any]) -> Path:
     model    = model.to(device).train()
     loss_fn  = recipe.loss().to(device)
     groups   = _param_groups(model, recipe)
-    optims   = {n: _optimizer(config.optimizer, ps) for n, ps in groups.items()}
-    scheds   = {n: _scheduler(config.scheduler, o, config.epochs) for n, o in optims.items()}
+    unknown  = sorted(set(config.per_optimizer) - set(groups) - {""})
+    if unknown or (config.per_optimizer and recipe.optimizers is None):
+        raise ValueError(f"per_optimizer names {unknown or sorted(config.per_optimizer)} are not optimizers of "
+                         f"{config.model}'s recipe: {sorted(recipe.optimizers or [])}")
+    settings = {n: _optim_settings(config, n) for n in groups}
+    optims   = {n: _optimizer(settings[n][0], ps) for n, ps in groups.items()}
+    scheds   = {n: _scheduler(settings[n][1], o, config.epochs) for n, o in optims.items()}
+    clips    = {n: settings[n][2] for n in groups}
     multi    = recipe.schedule is not None
-    per_update = config.scheduler.interval == "step"
+    per_update = {n: settings[n][1].interval == "step" for n in groups}
     scaler   = torch.amp.GradScaler(device.type, enabled=config.amp)
 
     val_loader = None
@@ -637,37 +691,40 @@ def train(cfg: TrainConfig | DictConfig | Mapping[str, Any]) -> Path:
             t0, sums, batches = time.perf_counter(), dict[str, float](), 0
             model.train(config.eval_mode_after is None or epoch < config.eval_mode_after)
             for batch in loader:
-                active = recipe.schedule(step + 1) if recipe.schedule is not None else ""
-                if active is None:  # a scheduled step without an update: the batch is consumed
+                scheduled = recipe.schedule(step + 1) if recipe.schedule is not None else ""
+                if scheduled is None:  # a scheduled step without an update: the batch is consumed
                     step += 1
                     continue
-                if multi:
-                    _set_trainable(groups, active)
-                optim = optims[active]
-                batch = _to_device(batch, device)
-                with torch.autocast(device.type, dtype=torch.float16, enabled=config.amp):
-                    out = recipe.step(model, loss_fn, batch)
-                if multi:
-                    out = {"loss": out[f"loss_{active}"], **out}
-                loss = out["loss"]
-                if not torch.isfinite(loss):
-                    raise FloatingPointError(f"non-finite loss {loss.item()} at epoch {epoch + 1}, step {step + 1}")
-                optim.zero_grad(set_to_none=True)
-                scaler.scale(loss).backward()  # type: ignore[no-untyped-call]  # Tensor.backward is unannotated
-                if config.grad_clip is not None:
-                    scaler.unscale_(optim)
-                    nn.utils.clip_grad_norm_(groups[active], config.grad_clip)
-                scaler.step(optim)
-                scaler.update()
-                if per_update and scheds[active] is not None:
-                    scheds[active].step()  # type: ignore[union-attr]
+                batch = _to_device(batch, device) | {"epoch": epoch, "epochs": config.epochs}
+                logged: dict[str, Tensor] = {}
+                total = None
+                for active in (scheduled,) if isinstance(scheduled, str) else scheduled:
+                    loss, terms = _update(model, loss_fn, recipe, batch, active, groups if multi else None, config.amp)
+                    if not torch.isfinite(loss):
+                        raise FloatingPointError(
+                            f"non-finite loss {loss.item()} ({active or 'loss'}) at epoch {epoch + 1}, step {step + 1}",
+                        )
+                    optim = optims[active]
+                    optim.zero_grad(set_to_none=True)
+                    scaler.scale(loss).backward()  # type: ignore[no-untyped-call]  # Tensor.backward is unannotated
+                    clip = clips[active]
+                    if clip is not None:
+                        scaler.unscale_(optim)
+                        nn.utils.clip_grad_norm_(groups[active], clip)
+                    scaler.step(optim)
+                    scaler.update()
+                    if per_update[active] and scheds[active] is not None:
+                        scheds[active].step()  # type: ignore[union-attr]
+                    logged |= terms
+                    total = loss.detach() if total is None else total + loss.detach()
+                assert total is not None
                 step += 1
                 batches += 1
-                for k, v in out.items():
+                for k, v in {"loss": total, **logged}.items():
                     sums[k] = sums.get(k, 0.0) + float(v.detach())
             lr = next(iter(optims.values())).param_groups[0]["lr"]
-            for sched in scheds.values():
-                if sched is not None and not per_update:
+            for n, sched in scheds.items():
+                if sched is not None and not per_update[n]:
                     sched.step()
             seconds = round(time.perf_counter() - t0, 3)
             row: dict[str, Any] = {"epoch": epoch + 1, "step": step, "lr": lr, "seconds": seconds}

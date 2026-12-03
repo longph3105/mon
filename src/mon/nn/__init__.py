@@ -48,6 +48,7 @@ _EXPORTS: dict[str, str] = {
     "tile_starts"               : "tiling",
     "tiled_forward"             : "tiling",
     # training
+    "StepFn"                    : "training",
     "StepOutput"                : "training",
     "TrainRecipe"               : "training",
     # utils
@@ -66,6 +67,7 @@ __all__ = [
     "IlluminationSmoothnessLoss",
     "Reduction",
     "SpatialConsistencyLoss",
+    "StepFn",
     "StepOutput",
     "TrainRecipe",
     "check_reduction",
@@ -94,5 +96,5 @@ if TYPE_CHECKING:  # Real imports for type checkers and IDEs; never executed.
         ColorConstancyLoss, ExposureControlLoss, IlluminationSmoothnessLoss, SpatialConsistencyLoss,
     )
     from mon.nn.tiling import hann_window_2d, tile_starts, tiled_forward
-    from mon.nn.training import StepOutput, TrainRecipe
+    from mon.nn.training import StepFn, StepOutput, TrainRecipe
     from mon.nn.utils import count_parameters, freeze, module_device, unfreeze
