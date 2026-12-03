@@ -9,7 +9,7 @@ import yaml
 from mon.data.io import read_image, write_image
 from mon.models.registry import MODELS, load
 from mon.runners.cli import main
-from mon.runners.predictor import PredictConfig, predict
+from mon.runners.predictor import PredictConfig, _weights_tag, predict
 
 
 def _images(root: StdPath, sizes: dict[str, tuple[int, int]]) -> StdPath:
@@ -112,12 +112,23 @@ def test_existing_run_dir_raises_and_is_kept(images: StdPath, tmp_path: StdPath)
 def test_default_run_dir(images: StdPath, tmp_path: StdPath, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("RUNS_DIR", str(tmp_path / "runs"))
     run = predict(PredictConfig(model="zero_dce", weights=None, data=str(images), device="cpu", seed=0))
-    assert run == tmp_path / "runs" / "predict" / "zero_dce-random" / "night"
+    assert run == tmp_path / "runs" / "predict" / "zero_dce" / "random" / "night"
     run = predict(PredictConfig(model="zero_dce", weights=None, data=str(images / "a.png"), device="cpu", seed=0))
     assert run.name == "a"
     run = predict(PredictConfig(model="zs_n2n", data=[str(images / "a.png")], device="cpu", seed=0,
                                 weights="ignored", fit_args={"iterations": 1}))
-    assert run == tmp_path / "runs" / "predict" / "zs_n2n" / "files"
+    assert run == tmp_path / "runs" / "predict" / "zs_n2n" / "zero_shot" / "files"
+
+
+@pytest.mark.parametrize(("model", "weights", "tag"), [
+    ("zero_dce", None, "random"),
+    ("zero_dce", "default", "sice_me"),
+    ("zero_dce", "SICE_ME", "sice_me"),
+    ("zero_dce", "/x/best.pt", "best"),
+    ("mertens", "default", "default"),
+])
+def test_weights_tag(model: str, weights: str | None, tag: str):
+    assert _weights_tag(model, weights) == tag
 
 
 @pytest.mark.parametrize(("overrides", "error", "match"), [

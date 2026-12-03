@@ -7,13 +7,14 @@ each output, clamped to ``[0, 1]``, under the run directory, mirroring the input
 never resized. The run directory also gets ``config.yaml`` (resolved, with the seed used) and
 ``timing.yaml``.
 
-Default run directory: ``runs_dir() / "predict" / <model>[-<weights>] / <data>``, where
-``<data>`` is the folder name, the file stem, ``files`` for a list, or ``<dataset>_<split>``.
+Default run directory: ``runs_dir() / "predict" / <model> / <weights> / <data>``, where ``<weights>`` is the
+weights name or file stem (``zero_shot`` for a zero-shot fit) and ``<data>`` is the folder name, the file stem,
+``files`` for a list, or ``<dataset>_<split>``.
 
 Examples:
     >>> cfg = PredictConfig(model="zero_dce", data="images/", weights="sice_me")  # doctest: +SKIP
     >>> predict(cfg)                                                             # doctest: +SKIP
-    Path('.../runs/predict/zero_dce-sice_me/images')
+    Path('.../runs/predict/zero_dce/sice_me/images')
 """
 
 __all__ = [
@@ -156,12 +157,14 @@ def _build_inputs(cfg: PredictConfig) -> tuple[Dataset[Sample], str]:
     return DATASETS.build(name, cfg.split, transform=transform), f"{name}_{cfg.split}"
 
 
-def _weights_tag(weights: str | None) -> str | None:
-    """Run-directory suffix for non-default weights."""
+def _weights_tag(model: str, weights: str | None) -> str:
+    """Run-directory level for ``weights``: ``random`` for none, the member name for ``default`` (``default`` if
+    the model has no ``DEFAULT``), a file's stem, or the name lowercased."""
     if weights is None:
         return "random"
     if weights.strip().lower() == "default":
-        return None
+        enum = getattr(MODELS.get(model), "weights_enum", None)
+        return enum.DEFAULT.name.lower() if enum is not None and "DEFAULT" in enum.__members__ else "default"
     path = Path(weights)
     return path.stem if path.suffix else weights.strip().lower()
 
@@ -169,9 +172,8 @@ def _weights_tag(weights: str | None) -> str | None:
 def _resolve_run_dir(cfg: PredictConfig, data_label: str, zero_shot: bool) -> Path:
     if cfg.run_dir is not None:
         return Path(cfg.run_dir).expanduser()
-    tag   = None if zero_shot else _weights_tag(cfg.weights)
-    model = cfg.model if tag is None else f"{cfg.model}-{tag}"
-    return runs_dir() / "predict" / model / data_label
+    tag = "zero_shot" if zero_shot else _weights_tag(cfg.model, cfg.weights)
+    return runs_dir() / "predict" / cfg.model / tag / data_label
 
 
 def _input_multiple(cfg: PredictConfig, entry: Entry[Any]) -> int:
