@@ -37,6 +37,13 @@ Differences between the paper and the official code (the code is followed): the 
 sigmoid without the factor 10; the code trains at 256×256, stage I at 1e-5, with ``StepLR`` every
 250 updates (``γ = 0.99``, both stages), and draws ``σ ∈ [0.001, 0.01]``.
 
+``SelfDACE_Weights.SICE_PP_STANDARD`` is what the Self-DACE++ release ships as its Standard model
+(``new_version/stage_2_denoising``): this architecture, with the Luminance-Net fine-tuned through the frozen
+denoiser (``litEpoch10.pth``) and Self-DACE's denoiser file, run without the ``tanh`` (that code's
+``denoise_net``; set by the weights). On LOL-v1 ``eval15`` it gives PSNR 19.42 / RGB SSIM 0.781 (the
+Self-DACE++ paper's Standard: 19.69 / 0.78, with Self-DACE++ curves, which the release doesn't include).
+The curve methods of Self-DACE++ itself are ``mon.models.lle.self_dace_pp``.
+
 Published numbers (its Table 3, LOL test): PSNR 19.15 / SSIM 0.78 (both stages), 18.50 / 0.58 (stage I);
 cost for 1200×900: 0.699 M parameters and 754.272 GFLOPs (stage I: 0.068 M, 73.716 G). The release reproduces
 them on LOL-v1 ``eval15`` (8-bit outputs, 2026-12-03): PSNR 19.15 / RGB SSIM 0.778, and 18.50 / 0.582 with
@@ -80,7 +87,8 @@ from mon.core.weights import Weights, WeightsEnum
 from mon.nn.losses.reduction import Reduction, check_reduction, reduce_loss
 from mon.nn.training import StepOutput, TrainRecipe
 
-_REPO = "https://github.com/John-Wendell/Self-DACE/blob/ec0c033/codes_SelfDACE/old_version/"
+_REPO    = "https://github.com/John-Wendell/Self-DACE/blob/ec0c033/codes_SelfDACE/old_version/"
+_REPO_PP = "https://github.com/John-Wendell/Self-DACE/blob/ec0c033/codes_SelfDACE/new_version/"
 _EPS  = 1e-4  # the official code's 0.0001 in every chromaticity
 
 
@@ -100,6 +108,19 @@ class SelfDACE_Weights(WeightsEnum):
                       "pre_train_2.pth": "960c4802ff055e6adce9c33351cd4d78571c53535bdb79a62480e3d873af0ae6",
                   },
                   "train": "sice"},
+    )
+    SICE_PP_STANDARD = Weights(
+        path   = "lle/self_dace/self_dace_pp_standard_sice.pt",
+        name   = "Self-DACE++ Standard as released: Self-DACE's Luminance-Net fine-tuned, Self-DACE's denoiser",
+        sha256 = "769d53d1c12da11451d8085808abd6003f8a59806884d62b9d1dc463661eb7f1",
+        meta   = {"source": f"official new_version/stage_2_denoising/snapshots_denoise/litEpoch10.pth ['net'] "
+                            f"(light.) and pre_train_2.pth ['net'] (denoise.; the same file as SICE's), "
+                            f"{_REPO_PP}; same tensors",
+                  "source_sha256": {
+                      "litEpoch10.pth" : "b28c7456b7b889df7d59f2e697063a7295e6751c67dc2679d32ff06de4fcd190",
+                      "pre_train_2.pth": "960c4802ff055e6adce9c33351cd4d78571c53535bdb79a62480e3d873af0ae6",
+                  },
+                  "model_args": {"denoise_tanh": False}, "train": "sice"},
     )
     DEFAULT = SICE
 
@@ -153,10 +174,12 @@ class _LightNet(nn.Module):
 
 
 class _DenoiseNet(nn.Module):
-    """Denoising-Net (official stage-2 ``denoise_net``): DnCNN body, ``x + tanh(body(x))``; PyTorch's default init."""
+    """Denoising-Net (official stage-2 ``denoise_net``): DnCNN body, ``x + tanh(body(x))`` (``x + body(x)`` without
+    ``tanh``, as Self-DACE++'s copy); PyTorch's default init."""
 
-    def __init__(self, channels: int = 3, features: int = 64, num_layers: int = 19) -> None:
+    def __init__(self, channels: int = 3, features: int = 64, num_layers: int = 19, tanh: bool = True) -> None:
         super().__init__()
+        self.tanh = tanh
         layers: list[nn.Module] = [nn.Sequential(nn.Conv2d(channels, features, 3, 1, 1), nn.ReLU(inplace=True))]
         layers += [nn.Sequential(nn.Conv2d(features, features, 3, 1, 1), nn.ReLU(inplace=True))
                    for _ in range(num_layers - 2)]
@@ -164,7 +187,8 @@ class _DenoiseNet(nn.Module):
         self.layers = nn.Sequential(*layers)
 
     def forward(self, x: Tensor) -> Tensor:
-        return x + torch.tanh(self.layers(x))
+        residual = self.layers(x)
+        return x + (torch.tanh(residual) if self.tanh else residual)
 
 
 class SelfDACE(nn.Module):
@@ -177,6 +201,8 @@ class SelfDACE(nn.Module):
         denoise_features: Denoising-Net features (64).
         denoise_layers: Denoising-Net convolutions (19).
         denoise: Run stage II; ``False`` returns the stage-I image as ``enhanced``.
+        denoise_tanh: ``tanh`` on the denoiser's residual (Self-DACE); Self-DACE++'s code drops it
+            (``SICE_PP_STANDARD`` sets ``False``).
 
     Shapes:
         ``forward(image [B, C, H, W] in [0, 1])`` → ``{"enhanced": [B, C, H, W], "light": [B, C, H, W],
@@ -194,15 +220,16 @@ class SelfDACE(nn.Module):
         denoise_features: int  = 64,
         denoise_layers  : int  = 19,
         denoise         : bool = True,
+        denoise_tanh    : bool = True,
     ) -> None:
         super().__init__()
         self.channels   = channels
         self.use_denoise = denoise
         self.light   = _LightNet(channels, hidden_dim, num_curves)
-        self.denoise = _DenoiseNet(channels, denoise_features, denoise_layers)
+        self.denoise = _DenoiseNet(channels, denoise_features, denoise_layers, denoise_tanh)
 
     def extra_repr(self) -> str:
-        return f"denoise={self.use_denoise}"
+        return f"denoise={self.use_denoise}, denoise_tanh={self.denoise.tanh}"
 
     def forward(self, image: Tensor) -> dict[str, Tensor]:
         light, alpha, beta = self.light(image)
@@ -212,9 +239,9 @@ class SelfDACE(nn.Module):
 
 # --- Losses ---
 
-def _chromaticity(rgb: Tensor) -> Tensor:
-    """``c / (r + g + b + 1e-4)`` per channel (the paper's estimation factor)."""
-    return rgb / (rgb.sum(1, keepdim=True) + _EPS)
+def _chromaticity(rgb: Tensor, eps: float = _EPS) -> Tensor:
+    """``c / (r + g + b + eps)`` per channel (the paper's estimation factor)."""
+    return rgb / (rgb.sum(1, keepdim=True) + eps)
 
 
 def _tv(x: Tensor) -> Tensor:
@@ -223,6 +250,13 @@ def _tv(x: Tensor) -> Tensor:
     dh = (x[:, :, 1:, :] - x[:, :, :-1, :]).pow(2).flatten(1).sum(1)
     dw = (x[:, :, :, 1:] - x[:, :, :, :-1]).pow(2).flatten(1).sum(1)
     return 2 * (dh / ((h - 1) * w) + dw / (h * (w - 1)))
+
+
+def _tv_mean(x: Tensor) -> Tensor:
+    """Self-DACE++'s ``L_SMO`` per sample: ``mean((∂_h x)²) + mean((∂_w x)²)`` over channels and pixels."""
+    dh = (x[:, :, 1:, :] - x[:, :, :-1, :]).pow(2).flatten(1).mean(1)
+    dw = (x[:, :, :, 1:] - x[:, :, :, :-1]).pow(2).flatten(1).mean(1)
+    return dh + dw
 
 
 class SelfDACELoss(nn.Module):
@@ -241,6 +275,10 @@ class SelfDACELoss(nn.Module):
         exposure_weight, alpha_tv_weight, beta_tv_weight, local_color_weight, global_color_weight: Weights.
         patch_size: Exposure patch size (4).
         exposure: Peak expected brightness ``E`` per channel (0.8).
+        gray_eps, global_eps: ``ε`` in the chromaticity of the exposure target and of the global color term
+            (``1e-4``; Self-DACE++'s code: ``1e-10``). The local color term keeps ``1e-4`` in both codes.
+        tv: ``"sum"``: Self-DACE's ``L_SMO`` (channels summed); ``"mean"``: Self-DACE++'s, the mean of the
+            squared differences over channels and pixels, per direction.
         reduction: ``"mean"`` (the official value), ``"sum"``, or ``"none"`` (``[B]``).
     """
 
@@ -253,12 +291,18 @@ class SelfDACELoss(nn.Module):
         global_color_weight: float = 1500.0,
         patch_size         : int   = 4,
         exposure           : float = 0.8,
+        gray_eps           : float = _EPS,
+        global_eps         : float = _EPS,
+        tv                 : str   = "sum",
         reduction          : Reduction = "mean",
     ) -> None:
         super().__init__()
         check_reduction(reduction)
+        if tv not in ("sum", "mean"):
+            raise ValueError(f"tv must be 'sum' or 'mean', got {tv!r}")
         self.weights = {"exposure": exposure_weight, "alpha_tv": alpha_tv_weight, "beta_tv": beta_tv_weight,
                         "local_color": local_color_weight, "global_color": global_color_weight}
+        self.gray_eps, self.global_eps, self.tv = gray_eps, global_eps, tv
         self.patch_size = patch_size
         self.exposure   = exposure
         self.reduction  = reduction
@@ -266,12 +310,13 @@ class SelfDACELoss(nn.Module):
     def terms(self, enhanced: Tensor, alpha: Tensor, beta: Tensor, image: Tensor) -> dict[str, Tensor]:
         """Weighted per-term values (reduced by ``reduction``); they sum to ``forward``."""
         mean_in, mean_out = F.avg_pool2d(image, self.patch_size), F.avg_pool2d(enhanced, self.patch_size)
-        gray = 3 * (1 - (_chromaticity(mean_in) - 1 / 3).pow(2).sum(1, keepdim=True).pow(0.5))
+        gray = 3 * (1 - (_chromaticity(mean_in, self.gray_eps) - 1 / 3).pow(2).sum(1, keepdim=True).pow(0.5))
         exposure = (mean_out.sum(1, keepdim=True) - self.exposure * gray).pow(2).flatten(1).mean(1)
         local = (_chromaticity(F.avg_pool2d(enhanced, 4)) - _chromaticity(F.avg_pool2d(image, 4)))
         local_color  = local.pow(2).sum(1).flatten(1).mean(1)
-        global_color = (_chromaticity(enhanced.mean((2, 3))) - 1 / 3).pow(2).sum(1)
-        raw = {"exposure": exposure, "alpha_tv": _tv(alpha), "beta_tv": _tv(beta),
+        global_color = (_chromaticity(enhanced.mean((2, 3)), self.global_eps) - 1 / 3).pow(2).sum(1)
+        tv = _tv if self.tv == "sum" else _tv_mean
+        raw = {"exposure": exposure, "alpha_tv": tv(alpha), "beta_tv": tv(beta),
                "local_color": local_color, "global_color": global_color}
         return {k: reduce_loss(self.weights[k] * v, self.reduction) for k, v in raw.items()}
 

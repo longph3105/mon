@@ -8,6 +8,9 @@
 - `ZeroDCE.estimate`: the curve maps alone, without applying them.
 - Self-DACE (`self_dace`): adaptive adjustment curves (stage I), then a DnCNN-style denoiser (stage II); `denoise=False` gives the stage-I image. Two training recipes follow the official scripts: `mon train model=self_dace` trains stage I, then `mon train model=self_dace recipe=stage2 weights=<stage-I best.pt>` trains the denoiser with stage I fixed.
 - Named training recipes: a model's `train` entry can name several recipes (`{name: "module:RECIPE"}`, the first the default), chosen with `recipe=<name>` (`TrainConfig.recipe`); `mon.runners.trainer.recipe_names` lists them.
+- Self-DACE++ (`self_dace++`): lifting and suppressing adaptive curves from disordered modules, trained in a random order and fused into one looped module for inference; variants Small and Tiny (`variant`), with the released weights (`sice_small`, `sice_tiny`) and one training recipe each (`recipe=small|tiny`). Only the released Tiny reproduces the paper (LOL PSNR 17.65); the released Small gives 16.55 (paper: 18.91).
+- `self_dace` weights `sice_pp_standard`: the Self-DACE++ release's Standard model (Self-DACE's network, Luminance-Net fine-tuned, denoiser without `tanh`: `denoise_tanh`); LOL PSNR 19.42 (paper: 19.69).
+- Weights can carry constructor arguments: `meta["model_args"]`, applied by `mon.models.load` under the caller's arguments (e.g. the fused layout of the Self-DACE++ release).
 - `scheduler.interval` (`mon train`): `"step"` steps the LR schedule after every optimizer update instead of every epoch (`step` and `multistep` only).
 - `ClampPixels` (`mon.data`): clamps float images and videos to a range (default `[0, 1]`); masks, boxes and integer tensors pass through.
 

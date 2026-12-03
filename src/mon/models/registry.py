@@ -10,7 +10,7 @@ Examples:
     >>> from mon.core.enums import Task
     >>> MODELS.names(tasks=Task.LLE)  # doctest: +NORMALIZE_WHITESPACE
     ['clode', 'colie', 'dccnet', 'flol', 'hvi_cidnet', 'pairlie', 'retinexnet', 'rf_zero_dce', 'ruas', 'sci', 'sci++',
-     'self_dace', 'sgz', 'zero_dce', 'zero_dce++', 'zero_ig']
+     'self_dace', 'self_dace++', 'sgz', 'zero_dce', 'zero_dce++', 'zero_ig']
     >>> load("mertens")  # no parameters: nothing to load
     Mertens(contrast=1.0, saturation=1.0, exposure=1.0, sigma=0.2, levels=None)
     >>> model = load("zero_dce", weights=None)  # random init; weights="default" loads SICE_ME
@@ -71,6 +71,9 @@ MODELS.add_lazy("sci++"     , "mon.models.lle.sci:SCIPP"         , tasks={Task.L
 MODELS.add_lazy("self_dace" , "mon.models.lle.self_dace:SelfDACE", tasks={Task.LLE}, arch="self_dace",
                 train={"stage1": "mon.models.lle.self_dace:SELF_DACE_RECIPE",
                        "stage2": "mon.models.lle.self_dace:SELF_DACE_STAGE2_RECIPE"})
+MODELS.add_lazy("self_dace++", "mon.models.lle.self_dace_pp:SelfDACEPP", tasks={Task.LLE}, arch="self_dace",
+                train={"small": "mon.models.lle.self_dace_pp:SELF_DACE_PP_SMALL_RECIPE",
+                       "tiny" : "mon.models.lle.self_dace_pp:SELF_DACE_PP_TINY_RECIPE"})
 MODELS.add_lazy("sgz"       , "mon.models.lle.sgz:SGZ"           , tasks={Task.LLE}, arch="sgz")
 MODELS.add_lazy("zero_dce"  , "mon.models.lle.zero_dce:ZeroDCE"  , tasks={Task.LLE}, arch="zero_dce",
                 train="mon.models.lle.zero_dce:ZERO_DCE_RECIPE")
@@ -121,7 +124,9 @@ def load(
             downloaded when the ``Weights`` has a ``url``.
         device: Move the model there (any ``select_device`` spec); ``None`` keeps it on CPU.
         strict: Passed to ``load_state_dict``. Loaded weights then go through ``flush_denormals``.
-        **kwargs: Constructor arguments; they must match the checkpoint's architecture.
+        **kwargs: Constructor arguments; they must match the checkpoint's architecture. Weights whose
+            ``meta`` has ``"model_args"`` (arguments the file needs, e.g. a fused layout) apply them
+            first; ``kwargs`` override them.
 
     Raises:
         RegistryKeyError: If ``name`` isn't registered.
@@ -131,12 +136,12 @@ def load(
     """
     cls   = MODELS.get(name)
     enum  = getattr(cls, "weights_enum", None)
-    model = cls(**kwargs)
     if enum is None and isinstance(weights, str) and weights.strip().lower() == "default":
-        if any(True for _ in model.parameters()):
+        if any(True for _ in cls(**kwargs).parameters()):
             raise ValueError(f"{name!r} has no pretrained weights; pass weights=None or a checkpoint path")
         weights = None  # parameter-free (classical) model: nothing to load
     spec  = resolve_weights(weights, enum)
+    model = cls(**({**spec.meta.get("model_args", {}), **kwargs} if spec is not None else kwargs))
     if spec is not None:
         model.load_state_dict(spec.load_state_dict(), strict=strict)
         flush_denormals(model)
