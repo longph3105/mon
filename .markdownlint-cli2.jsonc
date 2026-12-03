@@ -1,8 +1,8 @@
 // markdownlint-cli2 settings for this repo (https://github.com/DavidAnson/markdownlint-cli2).
 {
   "config": {
-    // Wrap prose at 80 (same as the workspace); headings, tables and code blocks can't be wrapped without breaking them.
-    "MD013": { "line_length": 80, "headings": false, "tables": false, "code_blocks": false },
+    // No line-length limit (same as the workspace): one paragraph or list item per line.
+    "MD013": false,
     // Tables: pad cells so the pipes line up in every row (readable as plain text).
     "MD060": { "style": "aligned" }
     
