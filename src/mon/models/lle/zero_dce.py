@@ -152,14 +152,19 @@ class ZeroDCE(nn.Module):
         self.e_conv7 = nn.Conv2d(hidden_dim * 2, channels * num_iters, 3, 1, 1)
         self.apply(_conv_weights_init)
 
-    def forward(self, image: Tensor) -> dict[str, Tensor]:
+    def estimate(self, image: Tensor) -> Tensor:
+        """DCE-Net alone: the curve maps ``[B, C·num_iters, H, W]`` in ``[-1, 1]`` for ``image``."""
         x1 = F.relu(self.e_conv1(image))
         x2 = F.relu(self.e_conv2(x1))
         x3 = F.relu(self.e_conv3(x2))
         x4 = F.relu(self.e_conv4(x3))
         x5 = F.relu(self.e_conv5(torch.cat([x3, x4], 1)))
         x6 = F.relu(self.e_conv6(torch.cat([x2, x5], 1)))
-        curve = torch.tanh(self.e_conv7(torch.cat([x1, x6], 1)))
+        curve: Tensor = torch.tanh(self.e_conv7(torch.cat([x1, x6], 1)))
+        return curve
+
+    def forward(self, image: Tensor) -> dict[str, Tensor]:
+        curve    = self.estimate(image)
         enhanced = apply_curves(image, torch.split(curve, self.channels, dim=1))
         return {"enhanced": enhanced, "curve": curve}
 

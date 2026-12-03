@@ -4,6 +4,8 @@
 
 ### Added
 
+- RF Zero-DCE (`rf_zero_dce`): a trained Zero-DCE run forward, backward (on the inverted image, so it darkens) or fused (both, interleaved), with `mode`. It loads Zero-DCE's weights; `mon train model=rf_zero_dce` trains DCE-Net with Zero-DCE's recipe.
+- `ZeroDCE.estimate`: the curve maps alone, without applying them.
 - `ClampPixels` (`mon.data`): clamps float images and videos to a range (default `[0, 1]`); masks, boxes and integer tensors pass through.
 
 ### Changed

@@ -9,6 +9,7 @@ One module per model family; each is listed in ``mon.models.MODELS`` and importe
 - ``hvi_cidnet``: HVI-CIDNet (two cross-attending branches in the HVI color space).
 - ``pairlie``: PairLIE (Retinex decomposition learned from low-light pairs).
 - ``retinexnet``: RetinexNet (Retinex decomposition, then illumination adjustment).
+- ``rf_zero_dce``: RF Zero-DCE (a trained Zero-DCE run on the inverted image too, so it also darkens).
 - ``ruas``: RUAS (unrolled Retinex illumination stages and a denoiser, cells from architecture search).
 - ``sci``: SCI and SCI++ (self-calibrated illumination).
 - ``sgz``: SGZ (the Zero-DCE++ network trained with a semantic loss; released weights).
