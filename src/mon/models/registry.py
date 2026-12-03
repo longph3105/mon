@@ -10,7 +10,7 @@ Examples:
     >>> from mon.core.enums import Task
     >>> MODELS.names(tasks=Task.LLE)  # doctest: +NORMALIZE_WHITESPACE
     ['clode', 'colie', 'dccnet', 'flol', 'hvi_cidnet', 'pairlie', 'retinexnet', 'rf_zero_dce', 'ruas', 'sci', 'sci++',
-     'sgz', 'zero_dce', 'zero_dce++', 'zero_ig']
+     'self_dace', 'sgz', 'zero_dce', 'zero_dce++', 'zero_ig']
     >>> load("mertens")  # no parameters: nothing to load
     Mertens(contrast=1.0, saturation=1.0, exposure=1.0, sigma=0.2, levels=None)
     >>> model = load("zero_dce", weights=None)  # random init; weights="default" loads SICE_ME
@@ -40,7 +40,8 @@ MODELS: "Registry[type[nn.Module]]" = Registry("models")
 dataset-trained alternatives, e.g. Zero-IG's), with ``fit`` = ``"module:function"`` of the function
 that fits a fresh network per image (``fn(image, **kwargs) -> Tensor``, ``image`` ``[B, C, H, W]``).
 
-``train`` = ``"module:RECIPE"`` names the model's ``mon.nn.training.TrainRecipe`` (``mon train``).
+``train`` = ``"module:RECIPE"`` names the model's ``mon.nn.training.TrainRecipe`` (``mon train``), or
+``{name: "module:RECIPE", ...}`` several, the first the default (e.g. one per stage; ``mon train recipe=<name>``).
 
 A model class may set ``input_multiple: ClassVar[int]`` when ``H`` and ``W`` must be multiples of
 it; runners pad to it and crop back (default 1)."""
@@ -67,6 +68,9 @@ MODELS.add_lazy("sci"       , "mon.models.lle.sci:SCI"           , tasks={Task.L
                 train="mon.models.lle.sci:SCI_RECIPE")
 MODELS.add_lazy("sci++"     , "mon.models.lle.sci:SCIPP"         , tasks={Task.LLE}, arch="sci",
                 train="mon.models.lle.sci:SCIPP_RECIPE")
+MODELS.add_lazy("self_dace" , "mon.models.lle.self_dace:SelfDACE", tasks={Task.LLE}, arch="self_dace",
+                train={"stage1": "mon.models.lle.self_dace:SELF_DACE_RECIPE",
+                       "stage2": "mon.models.lle.self_dace:SELF_DACE_STAGE2_RECIPE"})
 MODELS.add_lazy("sgz"       , "mon.models.lle.sgz:SGZ"           , tasks={Task.LLE}, arch="sgz")
 MODELS.add_lazy("zero_dce"  , "mon.models.lle.zero_dce:ZeroDCE"  , tasks={Task.LLE}, arch="zero_dce",
                 train="mon.models.lle.zero_dce:ZERO_DCE_RECIPE")

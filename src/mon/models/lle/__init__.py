@@ -12,6 +12,7 @@ One module per model family; each is listed in ``mon.models.MODELS`` and importe
 - ``rf_zero_dce``: RF Zero-DCE (a trained Zero-DCE run on the inverted image too, so it also darkens).
 - ``ruas``: RUAS (unrolled Retinex illumination stages and a denoiser, cells from architecture search).
 - ``sci``: SCI and SCI++ (self-calibrated illumination).
+- ``self_dace``: Self-DACE (adaptive adjustment curves, then a DnCNN-style denoiser; two training stages).
 - ``sgz``: SGZ (the Zero-DCE++ network trained with a semantic loss; released weights).
 - ``zero_dce``: Zero-DCE and Zero-DCE++ (zero-reference curve estimation).
 - ``zero_ig``: Zero-IG (joint denoising and enhancement fitted per image; dataset-trained weights too).

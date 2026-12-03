@@ -64,9 +64,27 @@ def test_invalid_configs(cfg: dict, match: str):
 
 def test_registry_recipes_resolve():
     trainable = [e.name for e in MODELS.entries() if e.meta.get("train")]
-    assert trainable == ["rf_zero_dce", "sci", "sci++", "zero_dce", "zero_dce++", "zero_ig"]
+    assert trainable == ["rf_zero_dce", "sci", "sci++", "self_dace", "zero_dce", "zero_dce++", "zero_ig"]
     for name in trainable:
-        assert isinstance(trainer._recipe(name), TrainRecipe)
+        for recipe in trainer.recipe_names(name):
+            assert isinstance(trainer._recipe(name, recipe or None), TrainRecipe)
+
+
+def test_named_recipes_and_the_default():
+    assert trainer.recipe_names("zero_dce") == [""] and trainer.recipe_names("dccnet") == []
+    assert trainer.recipe_names("self_dace") == ["stage1", "stage2"]
+    assert resolve_train_config({"model": "self_dace"}).recipe is None  # the default: stage1
+    assert resolve_train_config({"model": "self_dace"}).epochs == 500
+    assert resolve_train_config({"model": "self_dace", "recipe": "stage2"}).epochs == 1000
+
+
+@pytest.mark.parametrize(("cfg", "match"), [
+    ({"model": "self_dace", "recipe": "stage3"}, "has no recipe 'stage3'"),
+    ({"model": "zero_dce", "recipe": "stage2"}, "has one training recipe"),
+])
+def test_unknown_recipe_names_raise(cfg: dict, match: str):
+    with pytest.raises(ValueError, match=match):
+        resolve_train_config(cfg)
 
 
 # --- Runs ---
@@ -111,6 +129,24 @@ def test_schedulers_step_once_per_epoch(scheduler: dict, factors: list[float], f
     lrs  = [float(r["lr"]) for r in csv.DictReader((run / "log.csv").open())]  # the LR each epoch trained with
     base = resolve_train_config({"model": "zero_dce"}).optimizer.lr
     assert lrs == pytest.approx([base * f for f in factors], rel=1e-6)
+
+
+def test_scheduler_can_step_after_every_update(folder: StdPath, tmp_path: StdPath):
+    sched = {"name": "step", "step_size": 2, "gamma": 0.5, "interval": "step"}
+    run  = train(_cfg(folder, tmp_path, epochs=2, batch_size=1, scheduler=sched))  # 4 updates per epoch
+    rows = list(csv.DictReader((run / "log.csv").open()))
+    base = resolve_train_config({"model": "zero_dce"}).optimizer.lr
+    assert [r["step"] for r in rows] == ["4", "8"]
+    assert [float(r["lr"]) for r in rows] == pytest.approx([base / 4, base / 16], rel=1e-6)  # after 4, 8 updates
+
+
+@pytest.mark.parametrize(("sched", "match"), [
+    ({"name": "step", "interval": "batch"}, "scheduler.interval"),
+    ({"name": "cosine", "interval": "step"}, "needs step or multistep"),
+])
+def test_invalid_scheduler_interval(sched: dict, match: str, folder: StdPath, tmp_path: StdPath):
+    with pytest.raises(ValueError, match=match):
+        train(_cfg(folder, tmp_path, scheduler=sched))
 
 
 def test_unknown_scheduler_raises(folder: StdPath, tmp_path: StdPath):
@@ -185,7 +221,7 @@ def test_fr_metrics_without_targets_raise(folder: StdPath, tmp_path: StdPath):
         train(_cfg(folder, tmp_path, val_data=str(folder)))
 
 
-@pytest.mark.parametrize("model", ["rf_zero_dce", "sci", "sci++", "zero_dce++", "zero_ig"])
+@pytest.mark.parametrize("model", ["rf_zero_dce", "sci", "sci++", "self_dace", "zero_dce++", "zero_ig"])
 def test_each_recipe_trains_one_epoch(model: str, folder: StdPath, tmp_path: StdPath):
     run = train(_cfg(folder, tmp_path, model=model, batch_size=1))
     row = next(csv.DictReader((run / "log.csv").open()))
@@ -201,7 +237,7 @@ def test_eval_mode_after_switches_the_model_for_later_epochs(
         modes.append(model.training)
         return real.step(model, loss, batch)
 
-    monkeypatch.setattr(trainer, "_recipe", lambda name: TrainRecipe(loss=real.loss, step=step))
+    monkeypatch.setattr(trainer, "_recipe", lambda name, recipe=None: TrainRecipe(loss=real.loss, step=step))
     train(_cfg(folder, tmp_path, epochs=3, eval_mode_after=1))
     assert modes == [True, True, False, False, False, False]  # 2 steps per epoch
 
@@ -215,7 +251,7 @@ def test_validation_keeps_the_training_mode():
 def test_non_finite_loss_raises(folder: StdPath, tmp_path: StdPath, monkeypatch: pytest.MonkeyPatch):
     real = trainer._recipe("zero_dce")
     bad  = TrainRecipe(loss=real.loss, step=lambda m, loss, b: {"loss": m(b["image"])["enhanced"].sum() * float("nan")})
-    monkeypatch.setattr(trainer, "_recipe", lambda name: bad)
+    monkeypatch.setattr(trainer, "_recipe", lambda name, recipe=None: bad)
     with pytest.raises(FloatingPointError, match="non-finite loss"):
         train(_cfg(folder, tmp_path))
 

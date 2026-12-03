@@ -40,6 +40,7 @@ _EXPORTS: dict[str, str] = {
     "OptimizerConfig"     : "trainer",
     "SchedulerConfig"     : "trainer",
     "TrainConfig"         : "trainer",
+    "recipe_names"        : "trainer",
     "resolve_train_config": "trainer",
     "train"               : "trainer",
 }
@@ -56,6 +57,7 @@ __all__ = [
     "evaluate",
     "main",
     "predict",
+    "recipe_names",
     "resolve_train_config",
     "train",
 ]
@@ -68,4 +70,6 @@ if TYPE_CHECKING:  # Real imports for type checkers and IDEs; never executed.
     from mon.runners.cli import main
     from mon.runners.evaluator import EvaluateConfig, evaluate
     from mon.runners.predictor import PredictConfig, predict
-    from mon.runners.trainer import OptimizerConfig, SchedulerConfig, TrainConfig, resolve_train_config, train
+    from mon.runners.trainer import (
+        OptimizerConfig, SchedulerConfig, TrainConfig, recipe_names, resolve_train_config, train,
+    )

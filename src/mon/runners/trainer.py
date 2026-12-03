@@ -23,6 +23,7 @@ __all__ = [
     "OptimizerConfig",
     "SchedulerConfig",
     "TrainConfig",
+    "recipe_names",
     "resolve_train_config",
     "train",
 ]
@@ -76,10 +77,13 @@ class OptimizerConfig:
 
 @dataclass
 class SchedulerConfig:
-    """Per-epoch LR schedule. ``name``: ``"none"``, ``"step"`` (``step_size``, ``gamma``),
-    ``"multistep"`` (``milestones``, ``gamma``), or ``"cosine"`` (to ``eta_min`` over ``epochs``)."""
+    """LR schedule. ``name``: ``"none"``, ``"step"`` (``step_size``, ``gamma``),
+    ``"multistep"`` (``milestones``, ``gamma``), or ``"cosine"`` (to ``eta_min`` over ``epochs``).
+    ``interval``: ``"epoch"`` (step after every epoch) or ``"step"`` (after every optimizer update;
+    ``step_size`` and ``milestones`` then count updates; not with ``cosine``)."""
 
     name      : str = "none"
+    interval  : str = "epoch"
     step_size : int = 30
     milestones: list[int] = field(default_factory=list)
     gamma     : float = 0.1
@@ -92,6 +96,8 @@ class TrainConfig:
 
     Attributes:
         model: ``MODELS`` name with a ``train`` recipe (``MODELS.names(...)``; see ``mon.nn.training``).
+        recipe: Which of the model's recipes, for a model with several (``recipe_names``, e.g. the stages
+            of a model trained in stages); ``None``: its default, the first.
         model_args: Constructor arguments.
         weights: Start from these weights (fine-tuning: ``load`` spec); ``None``: train from scratch.
         data: Training set: a ``DATASETS`` id (``split``) or a folder of images (unpaired training).
@@ -137,6 +143,7 @@ class TrainConfig:
     """
 
     model       : str = MISSING
+    recipe      : str | None = None
     model_args  : dict[str, Any] = field(default_factory=dict)
     weights     : str | None = None
     data        : str = MISSING
@@ -179,12 +186,28 @@ AUTO_BATCH_MEMORY = 0.85
 
 # --- Config ---
 
-def _recipe(model: str) -> TrainRecipe:
-    entry  = MODELS.entry(model)
-    target = entry.meta.get("train")
+def recipe_names(model: str) -> list[str]:
+    """Names of ``model``'s training recipes, the default first (``[]``: none; ``[""]``: one, unnamed)."""
+    target = MODELS.entry(model).meta.get("train")
+    if not target:
+        return []
+    return list(target) if isinstance(target, Mapping) else [""]
+
+
+def _recipe(model: str, name: str | None = None) -> TrainRecipe:
+    """``model``'s recipe ``name`` (``None``: its default, the first)."""
+    target = MODELS.entry(model).meta.get("train")
     if not target:
         trainable = [e.name for e in MODELS.entries() if e.meta.get("train")]
         raise ValueError(f"{model!r} has no training recipe; models with one: {trainable}")
+    if isinstance(target, Mapping):
+        if name is None:
+            name = next(iter(target))
+        if name not in target:
+            raise ValueError(f"{model!r} has no recipe {name!r}; its recipes: {list(target)}")
+        target = target[name]
+    elif name is not None:
+        raise ValueError(f"{model!r} has one training recipe: leave recipe unset, got {name!r}")
     module, _, attr = str(target).partition(":")
     recipe = getattr(importlib.import_module(module), attr)
     assert isinstance(recipe, TrainRecipe), target
@@ -213,7 +236,7 @@ def resolve_train_config(cfg: TrainConfig | DictConfig | Mapping[str, Any]) -> T
         return _resume_config(user)
     if not user.get("model"):
         raise ValueError("TrainConfig.model is required")
-    recipe = _recipe(str(user["model"]))
+    recipe = _recipe(str(user["model"]), user.get("recipe"))
     merged = OmegaConf.merge(OmegaConf.structured(TrainConfig), dict(recipe.defaults), user)
     if OmegaConf.is_missing(merged, "data"):
         raise ValueError(f"TrainConfig.data is required ({user['model']}'s recipe names no training set)")
@@ -232,6 +255,10 @@ def _validate(cfg: TrainConfig) -> None:
         raise ValueError(f"optimizer.name must be adam, adamw or sgd, got {cfg.optimizer.name!r}")
     if cfg.scheduler.name not in ("none", "step", "multistep", "cosine"):
         raise ValueError(f"scheduler.name must be none, step, multistep or cosine, got {cfg.scheduler.name!r}")
+    if cfg.scheduler.interval not in ("epoch", "step"):
+        raise ValueError(f"scheduler.interval must be 'epoch' or 'step', got {cfg.scheduler.interval!r}")
+    if cfg.scheduler.interval == "step" and cfg.scheduler.name == "cosine":
+        raise ValueError("scheduler.interval='step' needs step or multistep (cosine anneals over epochs)")
     if cfg.eval_mode_after is not None and cfg.eval_mode_after < 0:
         raise ValueError(f"eval_mode_after must be >= 0 or None, got {cfg.eval_mode_after}")
     if cfg.cache_device not in ("cpu", "device"):
@@ -506,7 +533,7 @@ def train(cfg: TrainConfig | DictConfig | Mapping[str, Any]) -> Path:
         FloatingPointError: A non-finite loss (the last checkpoint stays as it was).
     """
     config  = resolve_train_config(cfg)
-    recipe  = _recipe(config.model)
+    recipe  = _recipe(config.model, config.recipe)
     entry   = MODELS.entry(config.model)
     resume  = config.resume is not None
     seed    = seed_everything(config.seed, deterministic=config.deterministic)
@@ -540,6 +567,7 @@ def train(cfg: TrainConfig | DictConfig | Mapping[str, Any]) -> Path:
     optims   = {n: _optimizer(config.optimizer, ps) for n, ps in groups.items()}
     scheds   = {n: _scheduler(config.scheduler, o, config.epochs) for n, o in optims.items()}
     multi    = recipe.schedule is not None
+    per_update = config.scheduler.interval == "step"
     scaler   = torch.amp.GradScaler(device.type, enabled=config.amp)
 
     val_loader = None
@@ -631,13 +659,15 @@ def train(cfg: TrainConfig | DictConfig | Mapping[str, Any]) -> Path:
                     nn.utils.clip_grad_norm_(groups[active], config.grad_clip)
                 scaler.step(optim)
                 scaler.update()
+                if per_update and scheds[active] is not None:
+                    scheds[active].step()  # type: ignore[union-attr]
                 step += 1
                 batches += 1
                 for k, v in out.items():
                     sums[k] = sums.get(k, 0.0) + float(v.detach())
             lr = next(iter(optims.values())).param_groups[0]["lr"]
             for sched in scheds.values():
-                if sched is not None:
+                if sched is not None and not per_update:
                     sched.step()
             seconds = round(time.perf_counter() - t0, 3)
             row: dict[str, Any] = {"epoch": epoch + 1, "step": step, "lr": lr, "seconds": seconds}
