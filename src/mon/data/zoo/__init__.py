@@ -13,6 +13,6 @@ registers itself.
 __all__: list[str] = []
 
 from mon.data.zoo import (  # noqa: F401
-    cifar, cityscapes, coco, darkface, exdark, fisheye8k, lcdp, lol, loli_street, lsrw, mit_5k, mnist, mot, msec, nightcity,
-    ntire, sice, testkit, uhd_ll, unpaired_lol, widerface, ydld,
+    cifar, cityscapes, coco, darkface, exdark, fisheye8k, lcdp, lol, loli_street, lsrw, lvis, mit_5k, mnist, mot, msec,
+    nightcity, ntire, sice, testkit, uhd_ll, unpaired_lol, widerface, ydld,
 )
