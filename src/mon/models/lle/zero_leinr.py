@@ -8,7 +8,8 @@ color loss, and the denoiser on Neighbor2Neighbor's subsampled pairs of the fuse
 ``ZERO_LEINR_RECIPE``: three optimizers updated in turn on each batch).
 
 Parameter names inside each part match the official code (``enhance_net_nopool``, ``arch_unet.UNet``);
-``merge_official`` turns its three per-part checkpoints into one state dict. No weights are released.
+``merge_official`` turns its three per-part checkpoints into one state dict. No weights are released; the default
+weights are an own run of ``ZERO_LEINR_RECIPE`` (``ZeroLEINR_Weights``).
 
 Differences from the official code:
 
@@ -22,6 +23,14 @@ Differences from the official code:
   counter for each draw. ``subsample`` drops an odd last row or column; the official mask indexing
   (``n * h // 2 * w // 2``) is only right for even sizes (training uses 256×256).
 - The denoiser's regularizer weight ``epoch / epochs · increase_ratio`` reads the epoch from the trainer's batch.
+
+Results (owner's run of ``ZERO_LEINR_RECIPE``, epoch 100; 2026-12-04; PSNR / SSIM of 8-bit outputs at native size):
+``lol_v1`` 18.10 / 0.801, against the paper's 18.02 / 0.78 (reproduced; the paper also trains on LOL). ``sice_under``
+(tiled 2048/64; full-size images don't fit in 24 GB) 14.47 / 0.565, against the paper's 17.48 / 0.61 on its 1200×900
+set; the released Zero-DCE gives 17.56 here (paper 16.57), so SICE is not reproduced: 3.1 dB below Zero-DCE here,
+0.9 above in the paper. Suspects: the training data (no FiveK or LOL), the script's rate 6e-4 (paper 6e-5), and
+full-resolution curves and denoising. The run's lowest-loss checkpoint (epoch 74) scores lower (LOL-v1 17.03): the
+total loss grows with the epoch through the denoiser's regularizer, so it does not pick the best model.
 
 Examples:
     >>> import torch
@@ -43,6 +52,7 @@ __all__ = [
     "ColorAngleLoss",
     "ZeroLEINR",
     "ZeroLEINRLoss",
+    "ZeroLEINR_Weights",
     "add_poisson_noise",
     "fuse",
     "merge_official",
@@ -52,16 +62,34 @@ __all__ = [
 
 import math
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, ClassVar
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from mon.core.weights import Weights, WeightsEnum
 from mon.models.lle.zero_dce import ZeroDCE, ZeroDCELoss
 from mon.nn.losses.reduction import Reduction, check_reduction, reduce_loss
 from mon.nn.losses.zero_reference import ExposureControlLoss, IlluminationSmoothnessLoss, SpatialConsistencyLoss
 from mon.nn.training import StepOutput, TrainRecipe
+
+
+# --- Weights ---
+
+class ZeroLEINR_Weights(WeightsEnum):
+    """Zero-LEINR weights (none are released; the owner's own run)."""
+
+    SICE_ME = Weights(
+        path   = "lle/zero_leinr/zero_leinr_sice_me.pt",
+        name   = "Zero-LEINR, own run of ZERO_LEINR_RECIPE (SICE-ME at 256, 100 epochs), epoch 100",
+        sha256 = "2ed69507af4cd2072ef85def5aefb752eebbb904d47ee2fe7ed5f57cf4f18b12",
+        meta   = {"source": "runs/train/zero_leinr/sice_me_train/2026-12-04_032733_paper/last.ckpt, model "
+                            "(mon 0c8fadc)",
+                  "train": "sice_me",
+                  "eval": {"lol_v1": {"psnr": 18.10, "ssim": 0.801}, "sice_under": {"psnr": 14.47, "ssim": 0.565}}},
+    )
+    DEFAULT = SICE_ME
 
 
 # --- Fusion ---
@@ -191,6 +219,8 @@ class ZeroLEINR(nn.Module):
         ``forward(image [B, 3, H, W] in [0, 1])`` → ``{"enhanced": denoised [B, 3, H, W], "fused": [B, 3, H, W]}``;
         any ``H, W`` (the denoiser pads internally).
     """
+
+    weights_enum: ClassVar[type[WeightsEnum]] = ZeroLEINR_Weights
 
     pad_multiple = 32
 
@@ -434,6 +464,9 @@ ZERO_LEINR_RECIPE = TrainRecipe(
                   "fivek_zerodce_lol folder, not released); mon has no FiveK, so the default is SICE-ME (Part 1). "
                   "The paper gives Adam 6e-5; the script's 6e-4 is kept. Resizing is torchvision bicubic + antialias "
                   "(official: PIL bilinear). The denoiser's milestones follow epochs=100 (official: scaled with "
-                  "num_epochs)"),
+                  "num_epochs). This recipe (2026-12-04, epoch 100): lol_v1 PSNR 18.10 / SSIM 0.801 (paper 18.02 / "
+                  "0.78); sice_under, tiled, 14.47 / 0.565 (paper 17.48 / 0.61; released Zero-DCE 17.56 here). Its "
+                  "lowest total loss (epoch 74) is not the best model: the denoiser's regularizer grows with the "
+                  "epoch"),
 )
 """Official Zero-LEINR training: three Adam optimizers updated in turn on each batch, 100 epochs, batch 16, 256×256."""
