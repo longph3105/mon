@@ -21,6 +21,7 @@
 - `scheduler.interval` (`mon train`): `"step"` steps the LR schedule after every optimizer update instead of every epoch (`step` and `multistep` only).
 - MSEC (`msec`): Afifi et al.'s exposure-errors dataset, five exposures (EV −1.5 … +1.5) per FiveK scene with Expert C's target; one sample per exposure. `msec_expert_{a,b,d,e}` are its test split with another expert's targets.
 - LCDP (`lcdp`): LCDPNet's 1,733 pairs of images with both over- and underexposed regions and their references (1,415 train, 100 val, 218 test), the data of RF Zero-DCE's paper.
+- MS COCO 2017 (`coco`): 118,287 train / 5,000 val images in the detection layout, 80 classes (YOLO ids 0–79; the COCO id kept as `source_id`), crowd regions left out of the YOLO labels.
 - `ClampPixels` (`mon.data`): clamps float images and videos to a range (default `[0, 1]`); masks, boxes and integer tensors pass through.
 
 ### Changed
