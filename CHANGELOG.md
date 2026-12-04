@@ -28,6 +28,7 @@
 - GoPro (`gopro`, `gopro_gamma`): GOPRO_Large dynamic-scene deblurring, 2,103 train / 1,111 test blurry/sharp pairs at 1280×720; `gopro_gamma` uses the gamma-corrected blurry frames.
 - RealBlur (`realblur_j`, `realblur_r`): real-world motion deblurring, 3,758 train / 980 test pairs each; RealBlur-J (camera JPEG pipeline) and RealBlur-R (from raw) as separate datasets.
 - IndraEye (`indraeye_eo`, `indraeye_ir`): aerial EO and IR detection, 12 classes; 2,026 / 60 EO and 2,963 / 58 IR images, one detection layout per sensor under `indraeye/`.
+- BDD100K (`bdd100k_det`, `bdd100k_seg`, `bdd100k_drivable`): driving scenes; detection (70k / 10k / 20k, 10 classes, with weather and time-of-day in COCO), semantic segmentation (10K subset, Cityscapes train ids) and drivable area (masks on the detection images via `images.txt`).
 - `ClampPixels` (`mon.data`): clamps float images and videos to a range (default `[0, 1]`); masks, boxes and integer tensors pass through.
 
 ### Changed
