@@ -19,6 +19,7 @@
 - `zero_dce_tiny` weights `sice_me` (the default): an own run of its recipe, best epoch 93 (`scale_factor=12`: `sice_under` PSNR 16.20, `lol_v1` 17.24; the paper's SICE Part 2 16.50 isn't reproduced).
 - Training recipes with several optimizers can update more than one per step (`schedule` returns a tuple, updated in order on the same batch, each with its own forward pass), give one step function per optimizer (`step={name: fn}`), and set each optimizer's optimizer, scheduler and clipping (`per_optimizer` in `mon train`). Step functions see the 0-based `epoch` and `epochs` in the batch.
 - `scheduler.interval` (`mon train`): `"step"` steps the LR schedule after every optimizer update instead of every epoch (`step` and `multistep` only).
+- MSEC (`msec`): Afifi et al.'s exposure-errors dataset, five exposures (EV −1.5 … +1.5) per FiveK scene with Expert C's target; one sample per exposure. `msec_expert_{a,b,d,e}` are its test split with another expert's targets.
 - `ClampPixels` (`mon.data`): clamps float images and videos to a range (default `[0, 1]`); masks, boxes and integer tensors pass through.
 
 ### Changed
