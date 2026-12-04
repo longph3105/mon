@@ -24,6 +24,7 @@
 - MS COCO 2017 (`coco`): 118,287 train / 5,000 val images in the detection layout, 80 classes (YOLO ids 0–79; the COCO id kept as `source_id`), crowd regions left out of the YOLO labels.
 - LVIS v1 (`lvis`): 1,203-class detection labels on the COCO 2017 images (100,170 train / 19,809 val), read from `coco` through each split's `images.txt`; `classes` comes from the folder's `classes.txt`.
 - LLVIP (`llvip`): 15,488 aligned visible-infrared pairs with pedestrian boxes (12,025 train / 3,463 test); samples carry the infrared image as `infrared`.
+- UA-DETRACT (`ua_detrac`): vehicle detection in traffic video, 82,085 train / 56,167 test labelled frames, 4 classes (car, bus, van, others); the upstream XMLs with tracks are kept in the dataset folder.
 - `ClampPixels` (`mon.data`): clamps float images and videos to a range (default `[0, 1]`); masks, boxes and integer tensors pass through.
 
 ### Changed
