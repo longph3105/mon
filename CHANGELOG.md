@@ -27,6 +27,7 @@
 - UA-DETRACT (`ua_detrac`): vehicle detection in traffic video, 82,085 train / 56,167 test labelled frames, 4 classes (car, bus, van, others); the upstream XMLs with tracks are kept in the dataset folder.
 - GoPro (`gopro`, `gopro_gamma`): GOPRO_Large dynamic-scene deblurring, 2,103 train / 1,111 test blurry/sharp pairs at 1280×720; `gopro_gamma` uses the gamma-corrected blurry frames.
 - RealBlur (`realblur_j`, `realblur_r`): real-world motion deblurring, 3,758 train / 980 test pairs each; RealBlur-J (camera JPEG pipeline) and RealBlur-R (from raw) as separate datasets.
+- IndraEye (`indraeye_eo`, `indraeye_ir`): aerial EO and IR detection, 12 classes; 2,026 / 60 EO and 2,963 / 58 IR images, one detection layout per sensor under `indraeye/`.
 - `ClampPixels` (`mon.data`): clamps float images and videos to a range (default `[0, 1]`); masks, boxes and integer tensors pass through.
 
 ### Changed
