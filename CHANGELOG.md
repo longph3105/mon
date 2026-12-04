@@ -25,6 +25,7 @@
 - LVIS v1 (`lvis`): 1,203-class detection labels on the COCO 2017 images (100,170 train / 19,809 val), read from `coco` through each split's `images.txt`; `classes` comes from the folder's `classes.txt`.
 - LLVIP (`llvip`): 15,488 aligned visible-infrared pairs with pedestrian boxes (12,025 train / 3,463 test); samples carry the infrared image as `infrared`.
 - UA-DETRACT (`ua_detrac`): vehicle detection in traffic video, 82,085 train / 56,167 test labelled frames, 4 classes (car, bus, van, others); the upstream XMLs with tracks are kept in the dataset folder.
+- GoPro (`gopro`, `gopro_gamma`): GOPRO_Large dynamic-scene deblurring, 2,103 train / 1,111 test blurry/sharp pairs at 1280×720; `gopro_gamma` uses the gamma-corrected blurry frames.
 - `ClampPixels` (`mon.data`): clamps float images and videos to a range (default `[0, 1]`); masks, boxes and integer tensors pass through.
 
 ### Changed
