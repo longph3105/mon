@@ -32,6 +32,12 @@ saturated on 99% of LOL pixels): their network output is nearly constant, so the
 do the work. On LOL-v1 ``eval15`` (8-bit outputs) ``Epoch99``, the test script's, gives PSNR 17.94; the paper's
 Table 4: 18.23.
 
+Results (owner's run of ``ZERO_DIDCE_RECIPE``; 2026-12-04): training saturates the same way. By epoch 57 the
+loss settles (0.977) and the curve map is ``−1`` on every LOL-v1 test pixel, so epoch 57 and epoch 200 both give
+PSNR 17.9407 / SSIM 0.6939, the release's score: the retrain reproduces the release, not the paper's 18.23. The
+exposure-only loss rebuilt from the bytecode drives the network into saturation; the unreleased training script
+may use more.
+
 Examples:
     >>> import torch
     >>> model = ZeroDiDCE().eval()
@@ -210,6 +216,8 @@ ZERO_DIDCE_RECIPE = TrainRecipe(
                "Wenhui-Luo/Zero-DiDCE (6018687)",
     notes    = ("no training script is released. The paper trains 100 epochs on its 485 LOL low-light images used "
                 "twice (Lack-Exposure), batch 8, Adam 1e-4: here 200 epochs of the 485. The released loader resizes "
-                "to 256×256 (the paper: 400×600 images). Weight decay and clipping are not stated: none"),
+                "to 256×256 (the paper: 400×600 images). Weight decay and clipping are not stated: none. This recipe "
+                "(2026-12-04): the curve map is -1 on every pixel at epochs 57 and 200, both giving LOL-v1 PSNR "
+                "17.94 / SSIM 0.694, as the release (paper 18.23)"),
 )
 """The paper's Lack-Exposure setting: LOL-v1's 485 low-light images, 256×256, batch 8, Adam 1e-4, 200 epochs."""
