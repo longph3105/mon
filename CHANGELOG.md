@@ -31,6 +31,7 @@
 - IndraEye (`indraeye_eo`, `indraeye_ir`): aerial EO and IR detection, 12 classes; 2,026 / 60 EO and 2,963 / 58 IR images, one detection layout per sensor under `indraeye/`.
 - BDD100K (`bdd100k_det`, `bdd100k_seg`, `bdd100k_drivable`): driving scenes; detection (70k / 10k / 20k, 10 classes, with weather and time-of-day in COCO), semantic segmentation (10K subset, Cityscapes train ids) and drivable area (masks on the detection images via `images.txt`).
 - Real-haze dehazing sets (`o_haze`, `i_haze`, `dense_haze`, `nh_haze`): Ancuti et al.'s NTIRE 2018–2020 benchmarks, paired layout, NTIRE challenge splits.
+- RESIDE dehazing sets (`reside_its`, `reside_sots_indoor`, `reside_sots_outdoor`, `reside_hsts`, `reside_hsts_real`, `reside_rtts`): ITS train (the authors' 10,000-clear / 100,000-hazy Box release), SOTS, HSTS and RTTS (detection, 5 classes); many hazy images pair with one clear image.
 - `ClampPixels` (`mon.data`): clamps float images and videos to a range (default `[0, 1]`); masks, boxes and integer tensors pass through.
 
 ### Changed
