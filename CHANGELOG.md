@@ -4,6 +4,7 @@
 
 ### Added
 
+- Real paired deweathering sets (`gt_rain`, `weather_stream_rain`, `weather_stream_snow`): GT-RAIN (rain, train / val / test) and WeatherStream (rain and snow train, shared mixed-weather test); many degraded frames pair with one clean frame per scene.
 - `SelfDACE_Weights.SICE_RETRAIN`: Self-DACE retrained with the official recipes (LOL-v1 16.90; release 19.15).
 - RF Zero-DCE (`rf_zero_dce`): a trained Zero-DCE run forward, backward (on the inverted image, so it darkens) or fused (both, interleaved), with `mode`. It loads Zero-DCE's weights; `mon train model=rf_zero_dce` trains DCE-Net with Zero-DCE's recipe.
 - `ZeroDCE.estimate`: the curve maps alone, without applying them.
