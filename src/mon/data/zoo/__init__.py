@@ -13,7 +13,7 @@ registers itself.
 __all__: list[str] = []
 
 from mon.data.zoo import (  # noqa: F401
-    bdd100k, bmd_45, cifar, cityscapes, coco, darkface, exdark, fisheye8k, gopro, haze, indraeye, lcdp, llvip, lol, loli_street,
-    lsrw, lvis, mit_5k, mnist, mot, msec, nightcity, ntire, rain13k, realblur, reside, sice, snow100k, testkit, traffic_cam,
-    ua_detrac, uhd_ll, unpaired_lol, weather, widerface, ydld,
+    bdd100k, bmd_45, cifar, cityscapes, coco, darkface, exdark, fisheye8k, gopro, haze, indraeye, lcdp, llvip, lol,
+    lol_blur, loli_street, lsrw, lvis, mit_5k, mnist, mot, msec, nightcity, ntire, rain13k, realblur, reside, sice,
+    snow100k, testkit, traffic_cam, ua_detrac, uhd_ll, unpaired_lol, weather, widerface, ydld,
 )
