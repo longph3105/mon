@@ -4,6 +4,7 @@
 
 ### Added
 
+- `SelfDACE_Weights.SICE_RETRAIN`: Self-DACE retrained with the official recipes (LOL-v1 16.90; release 19.15).
 - RF Zero-DCE (`rf_zero_dce`): a trained Zero-DCE run forward, backward (on the inverted image, so it darkens) or fused (both, interleaved), with `mode`. It loads Zero-DCE's weights; `mon train model=rf_zero_dce` trains DCE-Net with Zero-DCE's recipe.
 - `ZeroDCE.estimate`: the curve maps alone, without applying them.
 - Self-DACE (`self_dace`): adaptive adjustment curves (stage I), then a DnCNN-style denoiser (stage II); `denoise=False` gives the stage-I image. Two training recipes follow the official scripts: `mon train model=self_dace` trains stage I, then `mon train model=self_dace recipe=stage2 weights=<stage-I best.pt>` trains the denoiser with stage I fixed.

@@ -49,6 +49,13 @@ cost for 1200×900: 0.699 M parameters and 754.272 GFLOPs (stage I: 0.068 M, 73.
 them on LOL-v1 ``eval15`` (8-bit outputs, 2026-12-03): PSNR 19.15 / RGB SSIM 0.778, and 18.50 / 0.582 with
 ``denoise=False`` (luma SSIM, mon's default: 0.838 / 0.697).
 
+Results of a retrain with both official recipes on mon's ``sice`` train (2026-12-04, ``SICE_RETRAIN``), on
+LOL-v1 ``eval15`` (8-bit outputs, luma SSIM): stage I 16.90 / 0.714 (release 18.50 / 0.697; its outputs are
+darker, mean 87 against 99 of 255), both stages 16.90 / 0.714 (release 19.15 / 0.838). Not reproduced. Stage II
+learned a near-identity denoiser: it changes the stage-I image by 0.05 of 255 on average, the release's by 6.8.
+Likely why: with ``σ ≤ 0.01`` and the near-constant SSIM term (above), the official stage II leaves the
+denoiser little to learn, so the release was probably trained otherwise; not checked.
+
 Examples:
     >>> import torch
     >>> model = SelfDACE().eval()
@@ -121,6 +128,14 @@ class SelfDACE_Weights(WeightsEnum):
                       "pre_train_2.pth": "960c4802ff055e6adce9c33351cd4d78571c53535bdb79a62480e3d873af0ae6",
                   },
                   "model_args": {"denoise_tanh": False}, "train": "sice"},
+    )
+    SICE_RETRAIN = Weights(
+        path   = "lle/self_dace/self_dace_sice_retrain.pt",
+        name   = "Self-DACE, retrained in mon with the official recipes (SICE Part 1)",
+        sha256 = "c596f7fd6048520c32d442c4d4c6f841412ae6c7c858ca6f09919e4c8d6dd9b2",
+        meta   = {"source": "mon stage1 (500 epochs, best 468) then stage2 (1000 epochs, best 707), 2026-12-04",
+                  "train": "sice",
+                  "eval": {"lol_v1_test": {"psnr": 16.90, "ssim": 0.714}}},
     )
     DEFAULT = SICE
 
@@ -444,7 +459,7 @@ SELF_DACE_RECIPE = TrainRecipe(
         "scheduler": {"name": "step", "step_size": 250, "gamma": 0.99, "interval": "step"},
     },
     source     = "John-Wendell/Self-DACE codes_SelfDACE/old_version/stage1/train_1stage.py (ec0c033)",
-    notes      = _NOTES,
+    notes      = _NOTES + ". Retrain (2026-12-04): LOL-v1 16.90 / 0.714 (release stage I 18.50 / 0.697)",
     optimizers = {"light": ("light",)},
     schedule   = lambda step: "light",
 )
@@ -459,7 +474,8 @@ SELF_DACE_STAGE2_RECIPE = TrainRecipe(
         "scheduler": {"name": "step", "step_size": 250, "gamma": 0.99, "interval": "step"},
     },
     source     = "John-Wendell/Self-DACE codes_SelfDACE/old_version/stage2/train_2stage.py (ec0c033)",
-    notes      = _NOTES + ". Noise from torch's generator instead of NumPy's",
+    notes      = _NOTES + (". Noise from torch's generator instead of NumPy's. Retrain (2026-12-04): the denoiser "
+                           "stays near identity, LOL-v1 16.90 / 0.714 as stage I alone (release 19.15 / 0.838)"),
     optimizers = {"denoise": ("denoise",)},
     schedule   = lambda step: "denoise",
 )
