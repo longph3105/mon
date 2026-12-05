@@ -21,8 +21,24 @@ Choices where the paper is silent or unclear:
 
 ``forward`` returns ``{"enhanced", "curve"}``, where ``curve`` holds the maps in the order they are
 applied (``C·num_iters`` channels, ``2·C·num_iters`` for ``"fused"``), so
-``apply_curves(image, curve.split(C, 1))`` gives ``enhanced``. The paper's numbers are on LCDP
-(1733 images, split by whether the input is brighter than its reference), which mon doesn't have.
+``apply_curves(image, curve.split(C, 1))`` gives ``enhanced``.
+
+Results on all of ``lcdp`` (train, val and test: 1733 pairs, as the paper; 2026-12-05), with the default
+weights at full size (about 1620×1080), 8-bit outputs, split by the mean gray (PIL ``L``) of the input
+against its reference: 409 brighter ("high-light"), 1324 darker ("low-light"; the paper gives no counts).
+PSNR / RGB SSIM, the paper's Tables 1 and 2 in brackets:
+
+=========  ==============================  ==============================
+Mode       High-light                      Low-light
+=========  ==============================  ==============================
+forward    14.28 / 0.750 (13.95 / 0.739)   19.08 / 0.733 (18.26 / 0.676)
+backward   16.49 / 0.675 (15.79 / 0.655)   13.72 / 0.452 (12.85 / 0.387)
+fused      18.30 / 0.749 (17.32 / 0.744)   18.99 / 0.697 (17.45 / 0.627)
+=========  ==============================  ==============================
+
+The ranking matches the paper in every cell (fused best on the high-light set, close to forward on the
+low-light set); ours is 0.3–1.5 dB higher, likely from other weights or a smaller test size (the paper gives
+neither).
 
 Examples:
     >>> import torch
