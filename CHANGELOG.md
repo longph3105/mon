@@ -4,6 +4,7 @@
 
 ### Added
 
+- Rain13K (`rain13k`) and its test sets (`rain13k_rain100h`, `rain13k_rain100l`, `rain13k_test100`, `rain13k_test1200`, `rain13k_test2800`): MPRNet / Restormer's composite synthetic deraining set, 13,711 train pairs, from an unofficial mirror (the official links are gone).
 - Snow100K (`snow100k`, `snow100k_s`, `snow100k_m`, `snow100k_l`, `snow100k_real`): DesnowNet's synthetic snow set, 50,000 train triples (snowy, snow-free, snow mask as `snow_mask`) and three test sets by snowflake size (16,611 / 16,588 / 16,801), plus 1,329 real snowy photos without reference.
 - Real paired deweathering sets (`gt_rain`, `weather_stream_rain`, `weather_stream_snow`): GT-RAIN (rain, train / val / test) and WeatherStream (rain and snow train, shared mixed-weather test); many degraded frames pair with one clean frame per scene.
 - `SelfDACE_Weights.SICE_RETRAIN`: Self-DACE retrained with the official recipes (LOL-v1 16.90; release 19.15).
