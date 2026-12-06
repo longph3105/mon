@@ -42,6 +42,13 @@ Published numbers (its Table I, LOL test): Small PSNR 18.91 / SSIM 0.59, Tiny 17
 (``Epoch70.pth``, run as its test script does, 11 + 1 loops) gives 16.55 / 0.553, and at most 17.98 dB over
 loop counts (9 lifting loops): it is not the paper's Small.
 
+Results of retrains with the official recipes on mon's ``sice`` train, stopped at the release snapshots' epochs
+(2026-12-05/06; ``SICE_TINY_RETRAIN``, ``SICE_SMALL_RETRAIN``), same protocol: Tiny epoch 100 17.42 / 0.604
+(lowest-loss epoch 94: 17.43 / 0.605; release 17.65 / 0.605): reproduced within 0.25 dB. Small epoch 70
+15.13 / 0.565 (lowest-loss epoch 68: 14.54 / 0.539; release 16.55 / 0.553, paper 18.91): not reproduced; its
+outputs are darker (mean 109 of 255 against the release's 118 and the references' 115), and nearby snapshots
+differ by 0.6 dB.
+
 Examples:
     >>> import torch
     >>> model = SelfDACEPP().eval()
@@ -111,6 +118,24 @@ class SelfDACEPP_Weights(WeightsEnum):
                   "model_args": {"variant": "tiny", "lift_modules": 1, "suppress_modules": 1,
                                  "lift_loops": 9, "suppress_loops": 3},
                   "train": "sice"},
+    )
+    SICE_SMALL_RETRAIN = Weights(
+        path   = "lle/self_dace++/self_dace++_small_sice_epoch70_retrain.pt",
+        name   = "Self-DACE++ Small, retrained in mon with the official recipe (SICE Part 1), epoch 70",
+        sha256 = "dee93c5a48ed242a756af014675c1182765db410c3bd77a5474c744b8864e8fc",
+        meta   = {"source": "mon recipe=small epochs=70 (the release's snapshot epoch), 2026-12-06; every "
+                            "module kept (training layout)",
+                  "model_args": {"variant": "small"}, "train": "sice",
+                  "eval": {"lol_v1_test": {"psnr": 15.13, "ssim_rgb": 0.565}}},
+    )
+    SICE_TINY_RETRAIN = Weights(
+        path   = "lle/self_dace++/self_dace++_tiny_sice_epoch100_retrain.pt",
+        name   = "Self-DACE++ Tiny, retrained in mon with the official recipe (SICE Part 1), epoch 100",
+        sha256 = "6fa5e39ee94fa649d1fb0a06c1168745071e1af61d367a4cf8a946a48cd56854",
+        meta   = {"source": "mon recipe=tiny epochs=100 (the release's snapshot epoch), 2026-12-05; every "
+                            "module kept (training layout)",
+                  "model_args": {"variant": "tiny"}, "train": "sice",
+                  "eval": {"lol_v1_test": {"psnr": 17.42, "ssim_rgb": 0.604}}},
     )
     DEFAULT = SICE_SMALL
 
@@ -306,7 +331,9 @@ SELF_DACE_PP_SMALL_RECIPE = TrainRecipe(
     step     = _small_step,
     defaults = _DEFAULTS | {"crop": 512, "hflip": True, "model_args": {"variant": "small"}},
     source   = "John-Wendell/Self-DACE codes_SelfDACE/new_version/stage_1_lit/train_1stage.py, dataloader.py (ec0c033)",
-    notes    = _NOTES + "; vertical flip, rotation and gamma run in the training step",
+    notes    = _NOTES + ("; vertical flip, rotation and gamma run in the training step. Retrain to epoch 70 "
+                         "(2026-12-06): LOL-v1 15.13 / 0.565 RGB SSIM (release 16.55 / 0.553), darker; about "
+                         "300 s per epoch on full-size SICE (JPEG decoding bound, no cache)"),
 )
 """Small: Adam 1e-4 (weight decay 1e-4), clip 0.1, batch 8, 1000 epochs, 512 crops with flips, rotation and gamma."""
 
@@ -317,6 +344,7 @@ SELF_DACE_PP_TINY_RECIPE = TrainRecipe(
     defaults = _DEFAULTS | {"crop": 256, "model_args": {"variant": "tiny"}},
     source   = "John-Wendell/Self-DACE codes_SelfDACE/new_version/stage_1_small_lit/train_1stage.py, dataloader.py "
                "(ec0c033)",
-    notes    = _NOTES + "; no other augmentation",
+    notes    = _NOTES + ("; no other augmentation. Retrain to epoch 100 (2026-12-05): LOL-v1 17.42 / 0.604 RGB "
+                         "SSIM (release 17.65 / 0.605); about 290 s per epoch on full-size SICE (no cache)"),
 )
 """Tiny: as Small but 256 crops without augmentation, and its own loss weights."""

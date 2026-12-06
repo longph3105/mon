@@ -4,6 +4,7 @@
 
 ### Added
 
+- `SelfDACEPP_Weights.SICE_TINY_RETRAIN` and `SICE_SMALL_RETRAIN`: Self-DACE++ retrained with the official recipes to the release snapshots' epochs (LOL-v1 Tiny 17.42, release 17.65; Small 15.13, release 16.55).
 - LOL-Blur (`lol_blur`, `lol_blur_noiseless`): LEDNet's joint low-light and deblurring set, 170 train / 30 test videos of 60 frames (10,200 / 1,800 pairs at 1120×640); `lol_blur` pairs the dark, blurry, noisy frames with the bright sharp targets (LEDNet), `lol_blur_noiseless` the noise-free blurry frames (HVI-CIDNet). The other upstream versions (`low_sharp`, `high_sharp_original`) are kept in the folder.
 - BMD-45 (`bmd_45`): CCTV vehicle detection in Bengaluru traffic, 35,752 train / 10,178 val images at 1920×1080 with 372,890 / 106,292 boxes in 13 classes (YOLO labels; COCO kept per split); 56 upstream images whose labels don't fit their size are left out.
 - Rain13K (`rain13k`) and its test sets (`rain13k_rain100h`, `rain13k_rain100l`, `rain13k_test100`, `rain13k_test1200`, `rain13k_test2800`): MPRNet / Restormer's composite synthetic deraining set, 13,711 train pairs, from an unofficial mirror (the official links are gone).
