@@ -11,7 +11,7 @@ from mon.core.path import datasets_dir
 from mon.data.io import write_image
 from mon.metrics import psnr, ssim
 from mon.runners.cli import main
-from mon.runners.evaluator import EvaluateConfig, _gt_mean, evaluate
+from mon.runners.evaluator import EvaluateConfig, _default_output_dir, _gt_mean, evaluate
 
 FR = ["psnr", "ssim"]
 
@@ -195,3 +195,16 @@ def test_dataset_targets_by_stem(tmp_path: StdPath):
     means = evaluate({"pred": str(root / "test" / "images"), "data": "lol_v1", "metrics": ["psnr"],
                       "device": "cpu", "output_dir": str(tmp_path)})
     assert 7.0 < means["psnr"] < 8.5  # LOL-v1 test inputs vs targets: ~7.8 dB
+
+
+def test_default_output_dir_mirrors_predict_into_eval(pair, tmp_path: StdPath, monkeypatch: pytest.MonkeyPatch):
+    runs = tmp_path / "runs"
+    monkeypatch.setenv("RUNS_DIR", str(runs))
+    assert _default_output_dir(str(runs / "predict" / "m" / "w" / "d")) == runs.resolve() / "eval" / "m" / "w" / "d"
+    pred_dir, gt_dir, _, _ = pair
+    assert _default_output_dir(str(pred_dir)) == pred_dir.resolve()  # outside runs/predict: the folder itself
+    run = runs / "predict" / "m" / "w" / "d"
+    run.parent.mkdir(parents=True)
+    pred_dir.rename(run)
+    evaluate(EvaluateConfig(pred=str(run), data=str(gt_dir), metrics=["psnr"], device="cpu"))
+    assert (runs / "eval" / "m" / "w" / "d" / "metrics.yaml").exists() and not (run / "metrics.yaml").exists()

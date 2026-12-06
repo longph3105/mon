@@ -43,6 +43,7 @@
 
 ### Changed
 
+- `mon evaluate` writes `metrics.*` into `runs/eval/<model>/<weights>/<data>/` by default, mirroring the prediction folder under `runs/predict/`, instead of into the prediction folder (one outside `runs/predict/` still gets them).
 - Training run folders use ISO dates: `runs/train/<model>/<data>/<YYYY-MM-DD_HHMMSS>[_<name>]` (was `YYYY_MM_DD_HHMMSS`).
 - Predict run folders nest the weights: `runs/predict/<model>/<weights>/<data>` (was `<model>[-<weights>]/<data>`); `default` weights are named by their member (`sice_me`), a zero-shot fit is `zero_shot`.
 

@@ -7,8 +7,9 @@ configured metrics per image: full-reference ones on ``(pred, target)``, no-refe
 or a test set without them, e.g. ``dicm``), only no-reference metrics run, on every prediction.
 
 Writes ``metrics.csv`` (one row per image) and ``metrics.yaml`` (means, directions, the resolved
-config) into ``output_dir`` (default: the prediction folder); with ``gt_mean``, ``metrics_gt_mean.*``. The resolved
-config (with the device used) goes into ``metrics.yaml``, not ``config.yaml``: that file is the predict run's.
+config) into ``output_dir``; with ``gt_mean``, ``metrics_gt_mean.*``. The default mirrors the prediction folder:
+``runs/predict/<model>/<weights>/<data>`` is scored into ``runs/eval/<model>/<weights>/<data>``, so the numbers
+stay apart from the images; a prediction folder outside ``runs/predict`` gets its metrics written into it.
 A metric that can't score an image (its ``ValueError``, e.g. an image smaller than NIQE's blocks)
 leaves that cell empty and is logged; the run goes on, ``metrics.yaml`` lists it under ``failed``
 with each metric's ``scored`` count, and means cover the scored images only.
@@ -37,7 +38,7 @@ from torchvision.transforms.v2.functional import to_dtype
 
 from mon.core.console import get_logger, print_dict, progress_bar
 from mon.core.fileio import _atomic_write_text, save_yaml
-from mon.core.path import Path
+from mon.core.path import Path, runs_dir
 from mon.core.runtime import select_device
 from mon.data.dataset import DATASETS, FolderDataset, ImageFolder
 from mon.data.io import read_image
@@ -60,7 +61,7 @@ class EvaluateConfig:
         metric_args: Constructor arguments per metric, e.g. ``{"lpips": {"net": "vgg"}}``.
         gt_mean: Match each prediction's mean gray level to its target's first (see module docstring).
         device: ``select_device`` spec.
-        output_dir: Where ``metrics.csv``/``metrics.yaml`` go; ``None``: ``pred``.
+        output_dir: Where ``metrics.csv``/``metrics.yaml`` go; ``None``: ``_default_output_dir(pred)``.
         exist_ok: Overwrite existing metric files there (otherwise that raises).
     """
 
@@ -76,6 +77,18 @@ class EvaluateConfig:
 
 
 # --- Helpers ---
+
+def _default_output_dir(pred: str) -> Path:
+    """``runs/eval/<rest>`` for a prediction folder ``runs/predict/<rest>``; otherwise ``pred`` itself."""
+    pred_dir = Path(pred).expanduser().resolve()
+    try:
+        runs = runs_dir().expanduser().resolve()
+    except RuntimeError:  # no RUNS_DIR / DATA_DIR: nothing to mirror
+        return pred_dir
+    if pred_dir.is_relative_to(runs / "predict"):
+        return runs / "eval" / pred_dir.relative_to(runs / "predict")
+    return pred_dir
+
 
 def _as_config(cfg: EvaluateConfig | DictConfig | Mapping[str, Any]) -> EvaluateConfig:
     merged = OmegaConf.merge(OmegaConf.structured(EvaluateConfig), cfg)
@@ -166,7 +179,7 @@ def evaluate(cfg: EvaluateConfig | DictConfig | Mapping[str, Any]) -> dict[str, 
     if not names:
         raise ValueError(f"nothing to compute: no targets and no no-reference metric in {config.metrics}")
 
-    out_dir = Path(config.output_dir).expanduser() if config.output_dir else Path(config.pred).expanduser()
+    out_dir = Path(config.output_dir).expanduser() if config.output_dir else _default_output_dir(config.pred)
     stem    = "metrics_gt_mean" if config.gt_mean else "metrics"
     csv_path, yaml_path = out_dir / f"{stem}.csv", out_dir / f"{stem}.yaml"
     if not config.exist_ok and (csv_path.exists() or yaml_path.exists()):
