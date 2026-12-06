@@ -9,12 +9,12 @@ Parameters, MACs, latency and peak memory of every low-light enhancement model i
 
   ```bash
   uv run mon benchmark model=<name> weights=default data=testkit_efficiency device=cuda:0 seed=0 \
-      output=$DATA_DIR/runs/benchmark/efficiency_2026_11_19/<name>.yaml
+      output=$DATA_DIR/runs/benchmark/rtx_3090/<name>/default_fp32_2026-11-19.yaml
   ```
 
   Timing: 5 untimed passes on the first image of a size, then 20 timed passes per image (CLODE: 1 and 3). Latency is the median over all timed passes. Memory is peak `torch.cuda.max_memory_allocated` over the images, so it excludes the CUDA context (~300 MiB) and the allocator's cache. MACs come from `FlopCounterMode` (FLOPs / 2). It counts matmuls and convolutions only, so element-wise work is not included (curve iterations, Retinex divisions, attention softmax).
 - Latencies below 512² are launch-bound for the small nets and move between runs (FLOL at 256²: 7.8 and 12.8 ms in two runs); from 720p up, two runs agree within about 2%.
-- Raw YAML/CSV per model: `$DATA_DIR/runs/benchmark/efficiency_2026_11_19/`.
+- Raw YAML/CSV/log per model: `$DATA_DIR/runs/benchmark/rtx_3090/<name>/<variant>_2026-11-19.*` (variant `default_fp32`; `s12_fp32` for the `_s12` rows; Zero-IG's forward pass `forward_fp32`), listed in `rtx_3090/_suites/efficiency_2026-11-19/files.txt`; archived in `archives/runs/benchmark/rtx_3090.zip`.
 - `_s12` rows: Zero-DCE++ and SGZ with `model_args.scale_factor=12`, their official test setting. The curve is estimated on a 12× downsampled input and upsampled. Plain rows use the default `scale_factor=1`.
 - Rows are sorted by 1080p latency. "OOM" means the forward pass ran out of the 24 GiB.
 
