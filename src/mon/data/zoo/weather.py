@@ -1,7 +1,7 @@
 """Real paired deweathering sets from UCLA's Visual Machines Group: GT-RAIN and WeatherStream.
 
 Both pair many degraded frames with one clean frame per scene (time-multiplexed: the clean frame was taken from the
-same fixed camera shortly before or after the weather), stored grouped (workspace ``data/README.md``):
+same fixed camera shortly before or after the weather), stored grouped (workspace ``data/docs/datasets.md``):
 ``<split>/images/<scene>/<frame>.png`` with ``<split>/targets/<scene>.png``.
 
 - ``gt_rain``: GT-RAIN, real rain (streaks and accumulation). Train 89 scenes / 26,124 rainy frames, val 305 /

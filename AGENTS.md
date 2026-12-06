@@ -31,7 +31,7 @@ Read and follow [CONVENTIONS.md](CONVENTIONS.md) before changing `src/` or `test
 
 ## Weights
 
-- Never commit weights, checkpoints or run output (`*.pt`, `*.pth`, `*.ckpt`, `*.safetensors`, ...); `.gitignore` doesn't cover every format, so check `git status`. Weights go in the workspace's `data/zoo/`, run output in `data/runs/` (`../../data/README.md`).
+- Never commit weights, checkpoints or run output (`*.pt`, `*.pth`, `*.ckpt`, `*.safetensors`, ...); `.gitignore` doesn't cover every format, so check `git status`. Weights go in the workspace's `data/zoo/`, run output in `data/runs/` (`../../data/docs/zoo.md`, `../../data/docs/runs.md`).
 
 ## GPU
 

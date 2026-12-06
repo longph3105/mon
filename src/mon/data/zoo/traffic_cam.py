@@ -1,6 +1,6 @@
 """TrafficCAM: traffic-flow semantic segmentation from fixed street cameras in eight Indian cities.
 
-Stored in the segmentation layout (workspace ``data/README.md``): ``<split>/images/<video>_<frame>.jpg`` with
+Stored in the segmentation layout (workspace ``data/docs/datasets.md``): ``<split>/images/<video>_<frame>.jpg`` with
 ``<split>/labels/<video>_<frame>.png`` class-id masks (0 background, 1–10 in ``CLASSES`` order); each split's
 ``annotations.json`` holds the COCO instance polygons, which the dataset doesn't read. Splits are the official
 benchmark ones (train 2,264 / val 210 / test 1,530 labelled frames). Two more folders: ``leave_out/`` (12 labelled

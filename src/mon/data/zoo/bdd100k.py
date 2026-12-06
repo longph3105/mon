@@ -1,6 +1,6 @@
 """BDD100K: driving scenes (1280×720) for detection, semantic segmentation and drivable-area segmentation.
 
-Stored once under ``bdd100k/`` with one subfolder per task (workspace ``data/README.md``):
+Stored once under ``bdd100k/`` with one subfolder per task (workspace ``data/docs/datasets.md``):
 
 - ``det/``: detection layout, 70,000 / 10,000 / 20,000 images (train / val / test), 10 classes, from the 2018
   per-image labels. Each COCO image keeps ``weather``, ``scene`` and ``timeofday`` (28,028 train images at night).

@@ -1,10 +1,10 @@
 """GoPro (GOPRO_Large): dynamic-scene deblurring, blurry/sharp pairs from 240 fps GoPro video.
 
-Stored in the paired layout (``mon.data.dataset.paired_layout``; workspace ``data/README.md``): ``<split>/images/``
-holds the blurry frames (upstream ``blur``), ``<split>/targets/`` the sharp frames, and ``<split>/images_gamma/``
-the gamma-corrected blurry frames (upstream ``blur_gamma``), all ``<seq>_<NNNNNN>.png`` at 1280×720. ``gopro``
-pairs ``images`` with ``targets``, as deblurring papers usually do; ``gopro_gamma`` pairs ``images_gamma`` with
-the same targets. Splits are upstream's, by clip: 2,103 train / 1,111 test frames.
+Stored in the paired layout (``mon.data.dataset.paired_layout``; workspace ``data/docs/datasets.md``):
+``<split>/images/`` holds the blurry frames (upstream ``blur``), ``<split>/targets/`` the sharp frames, and
+``<split>/images_gamma/`` the gamma-corrected blurry frames (upstream ``blur_gamma``), all ``<seq>_<NNNNNN>.png`` at
+1280×720. ``gopro`` pairs ``images`` with ``targets``, as deblurring papers usually do; ``gopro_gamma`` pairs
+``images_gamma`` with the same targets. Splits are upstream's, by clip: 2,103 train / 1,111 test frames.
 
 Warning:
     Five raw videos (``GOPR0384``, ``GOPR0385``, ``GOPR0868``, ``GOPR0871``, ``GOPR0881``) have clips in both splits,

@@ -1,6 +1,6 @@
 """UA-DETRACT: vehicle detection (and tracking) in traffic-camera video, 4 classes.
 
-Stored in the detection layout (``mon.data.dataset.detection_layout``; workspace ``data/README.md``): each
+Stored in the detection layout (``mon.data.dataset.detection_layout``; workspace ``data/docs/datasets.md``): each
 labelled frame is ``<split>/images/<seq>_img<NNNNN>.jpg`` (960×540) with YOLO labels in ``<split>/labels/``
 (``car``, ``bus``, ``van``, ``others``). Sequences are split as upstream (60 train, 40 test); frames are
 consecutive video frames, so the samples of a sequence are highly correlated. The upstream per-sequence XMLs

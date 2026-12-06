@@ -2,7 +2,7 @@
 
 Both are stored as released (``<split>/seq/<seq>/``: ``img1/<frame>.jpg``, ``det/det.txt``,
 ``seqinfo.ini``, and ``gt/gt.txt`` in train only) plus a YOLO detection view of train built by
-``make_mot16.sh`` / ``make_mot20.sh`` (workspace ``data/README.md``): ``train/images/<seq>_<frame>.jpg``
+``make_mot16.sh`` / ``make_mot20.sh`` (workspace ``data/docs/datasets.md``): ``train/images/<seq>_<frame>.jpg``
 with ``train/labels/`` (``class cx cy w h``, normalized). Samples here are frames:
 
 - ``train``: ``{"image", "boxes", "labels", "meta"}``, the boxes MOT evaluation counts (pedestrians

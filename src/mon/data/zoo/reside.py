@@ -1,6 +1,6 @@
 """RESIDE: the REalistic Single Image DEhazing benchmark (ITS, SOTS, HSTS, RTTS).
 
-Stored in one folder, ``reside/``, with one subfolder per part (workspace ``data/README.md``):
+Stored in one folder, ``reside/``, with one subfolder per part (workspace ``data/docs/datasets.md``):
 
 - ``its/train``: Indoor Training Set, 10,000 clear images, each with 10 synthetic hazy versions (100,000).
   This is the release on the authors' Box share, not the 1,399 / 13,990 "ITS v2" most papers train on.

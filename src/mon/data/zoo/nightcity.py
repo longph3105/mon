@@ -3,7 +3,7 @@
 Also tagged ``Task.LLE``: night images with no reference, used to evaluate enhancement
 (no-reference metrics) and enhancement-for-segmentation.
 
-Stored in the normalized segmentation layout (workspace ``data/README.md``): ``<split>/images/``
+Stored in the normalized segmentation layout (workspace ``data/docs/datasets.md``): ``<split>/images/``
 and single-channel PNG class maps in ``<split>/labels/``, with Cityscapes ``labelId`` values.
 Samples are ``{"image", "mask", "meta"}``; ``mask`` holds Cityscapes **train ids** (0–18, the
 19 evaluated classes of ``classes``; every other ``labelId`` and 255 → ``IGNORE_INDEX`` 255; label

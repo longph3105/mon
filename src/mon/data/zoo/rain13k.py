@@ -1,8 +1,8 @@
 """Rain13K: the composite synthetic deraining training set of MPRNet / Restormer, and its five test sets.
 
-Built by ``make_rain13k.sh`` in ``rain13k/`` (workspace ``data/README.md``), from an unofficial Hugging Face mirror
-(the official links are gone). Each folder holds ``images/<name>`` (rainy) and ``targets/<name>`` (clean), matched
-by name:
+Built by ``make_rain13k.sh`` in ``rain13k/`` (workspace ``data/docs/datasets.md``), from an unofficial Hugging Face
+mirror (the official links are gone). Each folder holds ``images/<name>`` (rainy) and ``targets/<name>`` (clean),
+matched by name:
 
 - ``rain13k``: ``train/``, 13,711 pairs (JPEG) from Rain14000, Rain1800, Rain800, Rain100H/L and Rain12.
 - ``rain13k_rain100h`` / ``rain13k_rain100l``: ``rain100h/``, ``rain100l/``, 100 pairs each (heavy / light rain).

@@ -3,7 +3,7 @@
 Each scene is one FiveK raw rendered at relative EVs −1.5, −1, 0, +1 and +1.5 (under- and overexposed
 inputs) with Expert C's rendering as the target; the test set also has the other four experts' renderings,
 as upstream scores against each expert. 8-bit sRGB JPEG, long side about 900–1300 px, inputs and targets
-of a scene the same size. Stored in the multi-exposure layout (workspace ``data/README.md``):
+of a scene the same size. Stored in the multi-exposure layout (workspace ``data/docs/datasets.md``):
 ``<split>/images/<scene>/<k>.JPG`` with ``<k>`` 1–5 for EV −1.5 … +1.5 (``_N1.5``, ``_N1``, ``_0``,
 ``_P1``, ``_P1.5`` upstream), ``<split>/targets/<scene>.jpg`` (Expert C), and
 ``test/targets_{a,b,d,e}/<scene>.jpg``. ``<scene>`` is the FiveK name (``a0001-jmac_DSC1459``).

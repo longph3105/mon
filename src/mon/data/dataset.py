@@ -2,7 +2,7 @@
 
 A dataset subclass states where each modality lives per split; files are paired across
 modalities by relative path without extension. Datasets are stored in the normalized layout of
-their task family (workspace ``data/README.md``), e.g. ``paired_layout`` for paired restoration.
+their task family (workspace ``data/docs/datasets.md``), e.g. ``paired_layout`` for paired restoration.
 
 Examples:
     >>> from mon.core.enums import Split, Task
@@ -589,7 +589,7 @@ def detection_layout(*splits: Split | str) -> dict[Split, dict[str, Modality]]:
 
     Samples are ``{"image", "boxes", "labels", "meta"}``: ``boxes`` in pixels (``XYXY``), ``labels`` the 0-based
     class ids of the dataset's ``classes``; an empty label file yields empty ``boxes``. A COCO
-    ``<split>/annotations.json`` next to the labels (workspace ``data/README.md``) is not read.
+    ``<split>/annotations.json`` next to the labels (workspace ``data/docs/datasets.md``) is not read.
 
     Examples:
         >>> layout = detection_layout("train", "test")

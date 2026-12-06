@@ -1,7 +1,7 @@
 """RealBlur: real-world motion deblurring, blurry/sharp pairs from a dual-camera rig, two versions.
 
 Each version is its own dataset in the paired layout (``mon.data.dataset.paired_layout``; workspace
-``data/README.md``): ``<split>/images/`` the blurry and ``<split>/targets/`` the sharp images, named
+``data/docs/datasets.md``): ``<split>/images/`` the blurry and ``<split>/targets/`` the sharp images, named
 ``scene<NNN>_<k>.png``, split by the official lists (3,758 train / 980 test pairs, by scene, none shared).
 ``realblur_j`` is RealBlur-J (the camera's JPEG pipeline); ``realblur_r`` is RealBlur-R (from raw, BM3D-denoised).
 Papers report the two separately.

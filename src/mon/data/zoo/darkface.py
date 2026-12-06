@@ -1,7 +1,7 @@
 """DARK FACE: face detection in low-light night scenes.
 
 Stored in the normalized detection layout (``mon.data.dataset.detection_layout``; workspace
-``data/README.md``): ``<split>/images/`` with YOLO labels in ``<split>/labels/`` (``class cx cy w h``,
+``data/docs/datasets.md``): ``<split>/images/`` with YOLO labels in ``<split>/labels/`` (``class cx cy w h``,
 normalized), class ids index ``classes`` (written in the code, in the
 order of the folder's ``classes.txt``, which isn't read).
 

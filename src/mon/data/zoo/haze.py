@@ -1,6 +1,6 @@
 """Real-haze dehazing benchmarks by Ancuti et al. (NTIRE 2018–2020): O-HAZE, I-HAZE, Dense-Haze, NH-HAZE.
 
-Each is its own dataset in the paired layout (``mon.data.dataset.paired_layout``; workspace ``data/README.md``):
+Each is its own dataset in the paired layout (``mon.data.dataset.paired_layout``; workspace ``data/docs/datasets.md``):
 ``<split>/images/<NN>.<ext>`` the hazy and ``<split>/targets/<NN>.<ext>`` the haze-free image of scene ``NN``,
 split as in the NTIRE challenges (by scene number):
 

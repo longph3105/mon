@@ -1,6 +1,6 @@
 """LVIS v1: long-tail object detection on the COCO 2017 images, 1,203 classes.
 
-Stored in the detection layout (``mon.data.dataset.detection_layout``; workspace ``data/README.md``) without
+Stored in the detection layout (``mon.data.dataset.detection_layout``; workspace ``data/docs/datasets.md``) without
 images: LVIS labels the COCO images again, so ``<split>/images.txt`` names each sample's image in the ``coco``
 dataset (one path per line, relative to the datasets folder, e.g. ``coco/train/images/000000000009.jpg``), and
 ``coco`` must be extracted next to ``lvis``. YOLO labels are in ``<split>/labels/`` (``class cx cy w h``,
