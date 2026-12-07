@@ -4,7 +4,7 @@ A Python + PyTorch library for computer-vision research, named after my cat, Mon
 
 ## Status
 
-**3.0 is a ground-up rewrite in early development (pre-alpha); APIs may change.** It replaces the 2.x monorepo with one package, ported module by module.
+**3.0 is a ground-up rewrite in early development (pre-alpha); APIs may change.** It replaces the 2.x monorepo with a single package, ported module by module.
 
 | Version | Where                                                                    | State                           |
 | ------- | ------------------------------------------------------------------------ | ------------------------------- |
@@ -13,7 +13,7 @@ A Python + PyTorch library for computer-vision research, named after my cat, Mon
 | 3.0.0   | [`v3.0.0`](https://github.com/longph3105/mon/tree/v3.0.0) tag            | First 3.0 release (2026-11-22)  |
 | 2.15.0  | [`2.15.0`](https://github.com/longph3105/mon/tree/2.15.0) branch         | Previous version (2.x monorepo) |
 
-Changes: [CHANGELOG.md](CHANGELOG.md); earlier releases in the changelog at their tag ([3.0.1](https://github.com/longph3105/mon/blob/v3.0.1/CHANGELOG.md), [3.0.0](https://github.com/longph3105/mon/blob/v3.0.0/CHANGELOG.md)).
+See [CHANGELOG.md](CHANGELOG.md) for current changes, or each release tag for earlier changelogs ([3.0.1](https://github.com/longph3105/mon/blob/v3.0.1/CHANGELOG.md), [3.0.0](https://github.com/longph3105/mon/blob/v3.0.0/CHANGELOG.md)).
 
 ## Requirements
 
@@ -39,19 +39,19 @@ uv add "mon @ git+https://github.com/longph3105/mon@3.0.2"    # the development 
 pip install "mon[gui] @ git+https://github.com/longph3105/mon@v3.0.1"
 ```
 
-OpenCV comes as `opencv-python-headless`, so `cv2.imshow` doesn't work on Linux; use the `gui` extra and matplotlib to show images.
+OpenCV ships as `opencv-python-headless`, so `cv2.imshow` does not work on Linux; install the `gui` extra and use matplotlib to display images.
 
 ## Configuration
 
-Weights are read from `$ZOO_DIR`, datasets from `$DATASETS_DIR`, and run output goes to `$RUNS_DIR`. Unset, they default to `$DATA_DIR/zoo`, `$DATA_DIR/datasets` and `$DATA_DIR/runs`:
+Weights load from `$ZOO_DIR`, datasets from `$DATASETS_DIR`, and run outputs go to `$RUNS_DIR`. When unset, they default to `$DATA_DIR/zoo`, `$DATA_DIR/datasets`, and `$DATA_DIR/runs`:
 
 ```shell
 export DATA_DIR=/path/to/data       # or set ZOO_DIR / DATASETS_DIR / RUNS_DIR
 ```
 
-Set them where every process sees them, not only interactive shells: macOS `~/.zshenv` (zsh) or `~/.bash_profile` (bash); Linux `~/.profile` or `~/.bashrc`; containers `docker run -e DATA_DIR=/data …`; per project, a git-ignored `.env` with `uv run --env-file .env …`.
+Set these where every process can read them, not only in interactive shells: macOS `~/.zshenv` (zsh) or `~/.bash_profile` (bash); Linux `~/.profile` or `~/.bashrc`; containers via `docker run -e DATA_DIR=/data …`; or per project in a git-ignored `.env` loaded with `uv run --env-file .env …`.
 
-Check what `mon` will use (exits 1 if something is unset or missing):
+Verify the resolved paths `mon` will use (exits `1` if anything is unset or missing):
 
 ```shell
 uv run python -m mon.core.path
@@ -67,9 +67,9 @@ dev  = mc.select_device("auto")        # cuda:0 → mps → cpu
 seed = mc.seed_everything(cfg.get("seed"))
 ```
 
-Names load lazily, so `import mon.core` stays fast until one needs PyTorch.
+Exports load lazily, so `import mon.core` stays fast until PyTorch is needed.
 
-Models load by name with their released weights (downloaded if not in the zoo):
+Models load by name with their released weights (downloaded automatically if missing from the zoo):
 
 ```python
 import mon.models
@@ -79,7 +79,7 @@ model = mon.models.load("zero_dce", device="auto")  # weights="default" → rele
 enhanced = model(image)["enhanced"]                 # image: [B, 3, H, W] float in [0, 1]
 ```
 
-Command line (OmegaConf dotlist arguments; each run saves its resolved config in its run directory under `$RUNS_DIR`):
+Command-line interface (OmegaConf dotlist arguments; each run saves its resolved configuration in its run directory under `$RUNS_DIR`):
 
 ```shell
 uv run mon train model=zero_dce device=cuda:0
@@ -90,7 +90,7 @@ uv run mon benchmark model=zero_dce data=testkit_efficiency output=zero_dce.yaml
 uv run mon benchmark model=colie data=testkit_efficiency  # zero-shot: times the per-image fit
 ```
 
-More: datasets, transforms and loaders in [docs/data.md](docs/data.md); efficiency of every LLE model (256² to 8K, RTX 3090) in [docs/efficiency.md](docs/efficiency.md).
+See [docs/data.md](docs/data.md) for datasets, transforms, and loaders, and [docs/efficiency.md](docs/efficiency.md) for LLE model efficiency across resolutions (256² to 8K on RTX 3090).
 
 ## Citation
 

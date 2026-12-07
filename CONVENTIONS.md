@@ -1,55 +1,55 @@
 # CONVENTIONS.md - mon
 
-Code conventions for `src/mon/` and `tests/`; `AGENTS.md` has the general rules.
+Code conventions for `src/mon/` and `tests/`. See [AGENTS.md](AGENTS.md) for general repo rules.
 
 ## General
 
-- [PEP 8](https://peps.python.org/pep-0008/), except lines up to 120 characters and the owner's alignment of `=` and `:` stays. Wrapped brackets: hanging indent, one item per line, trailing comma.
-- `uv run ruff check` must pass (rules in `pyproject.toml`). No formatter or import sorting (`ruff format`, `I`): they undo the aligned `=` and `:`.
-- Google-style docstrings; every module has a one-line docstring, plus `References:` (paper or source links) when ported or adapted. Strip `mon_old`'s shebang and `# -*- coding: utf-8 -*-` lines.
-- `__all__` at the top of every public module. Package namespaces re-export submodules lazily: a new public name goes in the package's `_EXPORTS`, `__all__` and docstring table (`tests/test_namespaces.py` checks these and the layering in `ALLOWED_IMPORTS`). Inside `mon`, import from submodules (`from mon.core.path import Path`), never from a namespace. Top-level `mon` exposes only subpackages.
-- Section comments in large modules: `# --- Section Name ---`.
-- Configs: OmegaConf via `mon.core.config.load_config`/`save_config`; schemas are dataclasses next to their code; resolve devices, weights and run dirs explicitly after loading (no property setters).
-- Registries: one `Registry` (`mon.core.registry`) per kind, in the package that owns it; give an explicit name when `cls.__name__.lower()` isn't the paper's (`register("zero_dce++", ...)`).
-- Enums subclass `AliasStrEnum` (`mon.core.enums`); no `"default"` member or `None` fallback: defaults go in signatures (`split: Split = Split.TRAIN`).
-- Seeds: `mon.core.runtime.seed_everything()`; save the returned seed with the run.
-- Logging: `logger = get_logger(__name__)` (`mon.core.console`); never configure logging or print at import. Only entry points call `setup_logging()`.
-- Devices: `select_device(spec)` (`mon.core.runtime`); never fall back to CPU silently.
-- Samples and datasets must pickle (DataLoader workers; Python 3.14 `forkserver`): `mon.core.utils.ReadOnlyDict`, never `types.MappingProxyType`.
+- Follow [PEP 8](https://peps.python.org/pep-0008/), with two exceptions: allow lines up to 120 characters, and preserve the owner's vertical alignment of `=` and `:`. Format wrapped brackets with a hanging indent, one item per line, and a trailing comma.
+- `uv run ruff check` must pass (rules in `pyproject.toml`). Never run a formatter or import sorter (`ruff format`, `I`), as they undo the aligned `=` and `:`.
+- Use Google-style docstrings. Give every module a one-line docstring, plus a `References:` section (paper or source links) when ported or adapted. Strip `mon_old`'s shebang and `# -*- coding: utf-8 -*-` lines.
+- Place `__all__` at the top of every public module. Package namespaces re-export submodules lazily: add any new public name to the package's `_EXPORTS`, `__all__`, and docstring table (`tests/test_namespaces.py` checks these and the import layering in `ALLOWED_IMPORTS`). Inside `mon`, always import from submodules (`from mon.core.path import Path`), never from a package namespace. Top-level `mon` exposes only subpackages.
+- Separate sections in large modules with `# --- Section Name ---`.
+- Load and save configurations with OmegaConf via `mon.core.config.load_config` and `save_config`. Keep dataclass schemas next to their code, and resolve devices, weights, and run directories explicitly after loading (no property setters).
+- Keep one `Registry` (`mon.core.registry`) per kind in the package that owns it. Provide an explicit name when `cls.__name__.lower()` does not match the paper's name (`register("zero_dce++", ...)`).
+- Subclass `AliasStrEnum` (`mon.core.enums`) for enums. Never add a `"default"` member or `None` fallback; put defaults in function signatures (`split: Split = Split.TRAIN`).
+- Seed runs with `mon.core.runtime.seed_everything()` and save the returned seed with the run.
+- Use `logger = get_logger(__name__)` (`mon.core.console`). Never configure logging or print at import time; only entry points call `setup_logging()`.
+- Select devices with `select_device(spec)` (`mon.core.runtime`); never fall back to CPU silently.
+- Samples and datasets must remain picklable for `DataLoader` workers (Python 3.14 `forkserver`): use `mon.core.utils.ReadOnlyDict`, never `types.MappingProxyType`.
 
 ## Data
 
-- A dataset subclasses `FolderDataset` (`ClassFolderDataset` for `<split>/<class>/`) and sets:
-  - `folder`: its root under `datasets_dir()`, the archive id or a subfolder (`lsrw/huawei`); a split view shares its parent's folder (`sice_under`);
-  - `layout`: its family's layout (`paired_layout(...)`, `detection_layout(...)`, `classification_layout(...)`).
+- Subclass `FolderDataset` (`ClassFolderDataset` for `<split>/<class>/`) and set:
+  - `folder`: the dataset root under `datasets_dir()`, either the archive ID or a subfolder (`lsrw/huawei`); a split view shares its parent's folder (`sice_under`);
+  - `layout`: the family's layout (`paired_layout(...)`, `detection_layout(...)`, `classification_layout(...)`).
 
-  It registers with `register_dataset` under the same id, in its family's `mon.data.zoo` module (named after an id, e.g. `lol` for `lol_v1`/`lol_v2_real`; never per task, tasks are tags), imported in `zoo/__init__.py`. Its docstring records known train/test overlaps.
-- Loaders: `create_dataloader` (seeded). Image/video I/O: `mon.data.io` (OpenCV), never `torchvision.io` codecs. `uint16` tensors: `.float()`/`v2.ToDtype` before arithmetic.
-- Samples are dicts of `tv_tensors`; wrap every image-like value (`Image`/`Mask`/`Video`): v2 treats only the first plain tensor as an image. Class-id maps are `Mask`; continuous maps (depth, targets) are `Image`; restore types after arithmetic with `tv_tensors.wrap`.
-- Transforms (torchvision v2) run in two stages: geometric on the whole sample, photometric only on inputs (`ApplyTo`), since v2 photometric ops change every `Image`. After crops, `SanitizeBoundingBoxes`.
-- Stride multiples: training resizes (`ResizeToMultiple`); inference pads (`PadToMultiple`, `pad_to_multiple`) and crops back with `crop_to(pred, meta.orig_size)`; never resize an output back for evaluation.
+  Register each dataset with `register_dataset` under the same ID in its family's `mon.data.zoo` module (named after a dataset ID, e.g., `lol` for `lol_v1`/`lol_v2_real`; never by task, since tasks are tags) and import that module in `zoo/__init__.py`. Record known train/test overlaps in the dataset docstring.
+- Build loaders with `create_dataloader` (seeded). Use `mon.data.io` (OpenCV) for image and video I/O, never `torchvision.io` codecs. Convert `uint16` tensors with `.float()` or `v2.ToDtype` before arithmetic.
+- Samples are dicts of `tv_tensors`. Wrap every image-like value (`Image`, `Mask`, or `Video`), because `v2` treats only the first plain tensor as an image. Use `Mask` for class-ID maps and `Image` for continuous maps (depth, targets); restore wrapper types after arithmetic with `tv_tensors.wrap`.
+- Run `torchvision.transforms.v2` transforms in two stages: geometric transforms on the whole sample, then photometric transforms only on inputs via `ApplyTo` (since `v2` photometric ops modify every `Image` in the sample). Follow crops with `SanitizeBoundingBoxes`.
+- Handle stride multiples by resizing during training (`ResizeToMultiple`), and by padding (`PadToMultiple`, `pad_to_multiple`) and cropping back (`crop_to(pred, meta.orig_size)`) during inference. Never resize an output back for evaluation.
 
 ## Models, losses, weights
 
-- Models are plain `nn.Module`s, tensors in and out (`forward(image) -> Tensor` or a small dict); no TensorDict, `in_keys`/`out_keys` or `__call__` override; constructors take architecture arguments only. One family per `mon/models/<task>/<family>.py` (weights enums, models, paper loss).
-- Register a model with one `MODELS.add_lazy(name, "module:Class", tasks=..., arch=...)` line in `mon/models/registry.py`, not a decorator (`tests/models/test_registry.py` checks the index).
-- Weights: a `WeightsEnum` of `Weights("<task>/<model>/<file>.pt")` (under `zoo_dir()`; naming: `data/docs/zoo.md`) with `sha256`. `url` only when the zoo file is the released file byte for byte (downloads are checked against `sha256`). A converted file (unwrapped, merged, pruned) has no `url`, and `meta` gives `source` and the full `source_sha256`; an unreleased one (the owner's training) gives only `source`. The model class sets `weights_enum: ClassVar[type[WeightsEnum]]`; load with `mon.models.load(name, weights=...)` and `resolve_weights(spec, Enum)`. A missing file raises, never skips.
-- Large images: `mon.nn.tiling.tiled_forward`, never a per-model `forward_patch`. Stride requirement: `input_multiple: ClassVar[int]`.
-- Classical methods are parameter-free modules. Multi-image inputs take an explicit axis (`[B, N, C, H, W]`). Zero-shot methods register with `zero_shot=True` and a `fit` function that fits a fresh network per image (`zs_n2n_denoise`); `forward` is the network only; never resize their inputs.
-- Losses are separate modules named `…Loss`, returning per-sample values reduced by `reduction="mean"|"sum"|"none"`. Shared ones live in `mon.nn.losses.<family>`; one model's loss stays in its module until a second model needs it.
-- Ported code follows the official code. Parity tests: losses against a reference copy of it; models against reference values with the released weights, kept as literals and made by a script next to the test (`tests/models/lle/zero_dce_reference.py`) run on the official code, or on `mon_old` (its `mon` conda env) when that is a faithful copy. The module docstring records differences from both.
+- Models are plain `nn.Module` subclasses that take and return tensors (`forward(image) -> Tensor` or a small dict). Do not use `TensorDict`, `in_keys`/`out_keys`, or `__call__` overrides, and keep constructor arguments strictly architectural. Put one family per `mon/models/<task>/<family>.py` (weights enums, models, and paper loss).
+- Register each model with one `MODELS.add_lazy(name, "module:Class", tasks=..., arch=...)` entry in `mon/models/registry.py`, never a decorator (`tests/models/test_registry.py` validates the index).
+- Define weights as a `WeightsEnum` of `Weights("<task>/<model>/<file>.pt")` under `zoo_dir()` (naming in `data/docs/zoo.md`) with `sha256`. Set `url` only when the zoo file is byte-for-byte identical to the released file (downloads are verified against `sha256`). Converted files (unwrapped, merged, or pruned) omit `url` and record `source` plus the full `source_sha256` in `meta`; unreleased files (the owner's training) record only `source`. Set `weights_enum: ClassVar[type[WeightsEnum]]` on the model class and load via `mon.models.load(name, weights=...)` and `resolve_weights(spec, Enum)`. Raise on missing weight files; never skip silently.
+- Handle large images with `mon.nn.tiling.tiled_forward`, never a per-model `forward_patch`. Declare stride requirements via `input_multiple: ClassVar[int]`.
+- Implement classical methods as parameter-free modules. Take an explicit image axis (`[B, N, C, H, W]`) for multi-image inputs. Register zero-shot methods with `zero_shot=True` and a `fit` function that fits a fresh network per image (`zs_n2n_denoise`); keep `forward` as the network only, and never resize zero-shot inputs.
+- Implement losses as separate `*Loss` modules returning per-sample values with `reduction="mean"|"sum"|"none"`. Place shared losses in `mon.nn.losses.<family>`; keep a single-model loss in its model module until a second model needs it.
+- Ported code must match the official implementation. Write parity tests for losses against a reference copy of the official code, and for models against literal reference outputs generated with the released weights by a sibling script (`tests/models/lle/zero_dce_reference.py`) run on the official code — or on `mon_old` (its `mon` conda environment) when `mon_old` is a faithful copy. Document any differences from both in the module docstring.
 
 ## Metrics
 
-- `Metric` modules score each image (`[B]` float64, no reduction), with `mode` (`"fr"`/`"nr"`) and `higher_better`, mirrored in `METRICS`. Defaults reproduce pyiqa (PSNR on RGB; SSIM and NIQE on luma rounded to 8-bit levels). Evaluate saved 8-bit outputs, not in-memory floats.
+- `Metric` modules return per-image scores (`[B]` `float64`, no reduction) and declare `mode` (`"fr"` or `"nr"`) and `higher_better`, mirrored in `METRICS`. Defaults must reproduce `pyiqa` (PSNR on RGB; SSIM and NIQE on luma rounded to 8-bit levels). Always evaluate saved 8-bit outputs, not in-memory floats.
 
 ## Training and runners
 
-- One loop (`mon.runners.trainer`). A model adds a `TrainRecipe` (`mon.nn.training`: step, loss, init, official defaults; alternating optimizers via `optimizers` + `schedule`), named by its `MODELS` entry (`train=`). Recipe defaults reproduce the official script (`tests/runners/test_trainer_parity.py`); checkpoints resume exactly.
-- Runners load a dataclass config (`TrainConfig`, `PredictConfig`, `EvaluateConfig`) with `load_config` (YAML + dotlist), resolve it (`seed_everything`, `select_device`, run dir) and save it with the seed: `train` and `predict` as `config.yaml` in the run dir; `evaluate` and `benchmark` inside their result file (`metrics.yaml`, the `output` YAML), since evaluation writes into a predict run dir and `output` is optional.
-- Run dirs: `runs_dir() / "train"` or `"predict"`, or a hand-set `"eval"`/`"benchmark"` dir (`$RUNS_DIR`, else `$DATA_DIR/runs`; layout: `data/docs/runs.md`). Evaluation writes next to the predictions. An existing, non-empty run dir raises unless `exist_ok`, and is never deleted.
+- Use one training loop (`mon.runners.trainer`). Each trainable model provides a `TrainRecipe` (`mon.nn.training`: step, loss, init, official defaults; alternating optimizers via `optimizers` and `schedule`), referenced from its `MODELS` entry (`train=`). Recipe defaults must reproduce the official training script (`tests/runners/test_trainer_parity.py`), and checkpoints must resume identically.
+- Runners load a dataclass config (`TrainConfig`, `PredictConfig`, `EvaluateConfig`) via `load_config` (YAML + dotlist), resolve runtime values (`seed_everything`, `select_device`, and run directory), and save the resolved config with the seed: `train` and `predict` write `config.yaml` in the run directory; `evaluate` and `benchmark` embed it in their result file (`metrics.yaml` or the `output` YAML), since evaluation writes into a predict run directory and `output` is optional.
+- Place run directories under `runs_dir() / "train"` or `"predict"`, or in an explicit `"eval"`/`"benchmark"` directory (`$RUNS_DIR`, else `$DATA_DIR/runs`; layout in `data/docs/runs.md`). Evaluation writes next to the predictions. Raise if a target directory already exists and is not empty unless `exist_ok` is set; never delete an existing directory.
 
 ## Tests
 
-- Synthetic data only (NumPy/torch arrays, tiny files in `tmp_path`). Sample photos for manual work stay under `$DATA_DIR`, accessed by path.
-- Regression tests on real data use the testkit (`mon.data.zoo.testkit`: 100 samples at 256×256 per dataset, one per task family) on the `regression_device` fixture (CUDA without TF32, else CPU); extend it when a new task gets data and models. Whole-dataset checks are `full`.
+- Use synthetic data only (NumPy/PyTorch arrays and tiny files in `tmp_path`). Keep sample photos for manual work under `$DATA_DIR` and access them by path.
+- Run real-data regression tests on the testkit (`mon.data.zoo.testkit`: 100 samples at 256×256 per dataset, one per task family) using the `regression_device` fixture (CUDA without TF32, else CPU); extend the testkit when a new task gets data and models. Mark whole-dataset checks as `full`.
