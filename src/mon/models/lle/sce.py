@@ -17,7 +17,8 @@ mode uses the LUTs with ``interpolation="csi"`` (the paper's), ``"bilinear"`` (i
 
 Official code: ``inference.ipynb`` (network as its ``Model``, LUTs as its ``gen_lut``, CSI as its Triton
 ``multi_lut_kernel``) and a ``train.py`` that "differs from our original training code" (its network has
-another layout and outputs 32 × 32 groups). No weights are released.
+another layout and outputs 32 × 32 groups). No weights are released; the default weights are an own run of
+``SCE_RECIPE`` (``SCE_Weights``).
 
 Differences from the official code:
 
@@ -41,6 +42,11 @@ each iterate, and the LUT smoothness as squared differences between neighboring 
 Published numbers (its Table I, NIQE / UNIQUE over NPE, LIME, MEF, DICM, VV): 3.48 / 0.93; Table II
 (PSNR / SSIM): UHD-LOL 19.531 / 0.883, UHD-LL 18.546 / 0.677 (SCEglobal 21.304 / 0.934, 20.244 / 0.715).
 
+Results (2026-12-07, ``SCE_Weights.SICE``: ``SCE_RECIPE``, 27 epochs, the last kept): on UHD-LL test (150, native
+4K, 8-bit outputs) PSNR / RGB SSIM 18.81 / 0.570 (luma SSIM 0.594) against the paper's 18.546 / 0.677. PSNR
+reproduces, SSIM doesn't; the paper doesn't say how it computes SSIM. The outputs are slightly brighter than the
+targets. UHD-LOL is not in mon.
+
 Examples:
     >>> import torch
     >>> model = SCE().eval()
@@ -58,6 +64,7 @@ __all__ = [
     "SCE",
     "SCELoss",
     "SCE_RECIPE",
+    "SCE_Weights",
     "csi",
     "dense_curve",
     "dual_curve",
@@ -65,12 +72,13 @@ __all__ = [
 ]
 
 from collections.abc import Callable
-from typing import Literal, get_args
+from typing import ClassVar, Literal, get_args
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from mon.core.weights import Weights, WeightsEnum
 from mon.nn.losses.reduction import Reduction, check_reduction, reduce_loss
 from mon.nn.losses.zero_reference import ExposureControlLoss
 from mon.nn.training import StepOutput, TrainRecipe
@@ -174,6 +182,20 @@ class _CA(nn.Module):
         return x * torch.sigmoid(self.conv1(self.p(x)))
 
 
+class SCE_Weights(WeightsEnum):
+    """SCE weights (none are released; the owner's own run)."""
+
+    SICE = Weights(
+        path   = "lle/sce/sce_sice_epoch27.pt",
+        name   = "SCE, own run of SCE_RECIPE (SICE Part 1, 256 crops, 27 epochs), epoch 27",
+        sha256 = "926c15d3d710ff59b062bc5394785f10e8e3ee5b54775e04518d8c46db2e8ad9",
+        meta   = {"source": "runs/train/sce/sice_train/2026-12-07_040328_paper/last.ckpt, model (mon 0d50ed8)",
+                  "train": "sice",
+                  "eval": {"uhd_ll": {"psnr": 18.81, "ssim": 0.570}}},
+    )
+    DEFAULT = SICE
+
+
 class SCE(nn.Module):
     """SCE network, LUTs and interpolation.
 
@@ -190,6 +212,8 @@ class SCE(nn.Module):
         ``h = w = size/8`` (``1`` with ``global_curve``), plus ``"lut": [B, 256, h, w]`` (in ``[0, 1]``) in eval
         mode outside ``"dense"``.
     """
+
+    weights_enum: ClassVar[type[WeightsEnum]] = SCE_Weights
 
     def __init__(
         self,
@@ -304,6 +328,8 @@ SCE_RECIPE = TrainRecipe(
     notes    = ("the paper: 360 SICE Part 1 sequences, 256 crops, Adam, batch 16, cosine 1e-4 → 1e-6 over 5000 "
                 "iterations, loss weights 3/300/1; here 27 epochs of the 3,021 images (5,103 updates), annealed "
                 "per epoch. train.py instead: RandomResizedCrop 512, brightness jitter and flips, AdamW, 20 epochs, "
-                "an exposure term on the variance of 32×32 means, weights 5/200/1, another network layout"),
+                "an exposure term on the variance of 32×32 means, weights 5/200/1, another network layout. Own run "
+                "(2026-12-07, ~285 s per epoch, RTX 3090): UHD-LL 18.81 / 0.570 at epoch 27 (paper 18.546 / 0.677), "
+                "epoch 22 (lowest loss) 18.78 / 0.569"),
 )
 """The paper's settings: Adam 1e-4 cosine to 1e-6, batch 16, 256 crops of SICE Part 1, about 5000 updates."""

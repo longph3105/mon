@@ -212,9 +212,7 @@ def test_csi_prefers_cells_of_similar_color():
     assert (colored[..., 4] > plain[..., 4]).all()                      # pulled toward the similar (right) cell
 
 
-def test_load_has_no_released_weights():
-    with pytest.raises(ValueError, match="no pretrained weights"):
-        load("sce")
+def test_registry_loads_without_weights():
     assert isinstance(load("sce", weights=None), SCE)
 
 
