@@ -1,6 +1,6 @@
 """IndraEye: aerial (drone) object detection in visible (EO) and thermal (IR) images, day and night, 12 classes.
 
-Stored once under ``indraeye/`` with one detection layout per sensor (workspace ``data/docs/datasets.md``):
+Stored once under ``indraeye/`` with one detection layout per sensor (workspace ``data/rules/datasets.md``):
 ``<sensor>/<split>/images/``, ``labels/`` (YOLO) and ``annotations.json`` (COCO), ``sensor`` = ``eo`` or ``ir``.
 The EO and IR images are separate captures, not aligned pairs, so each sensor is its own dataset here:
 ``indraeye_eo`` (2,026 train / 60 val images) and ``indraeye_ir`` (2,963 / 58). Classes come from ``classes.txt``.

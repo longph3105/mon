@@ -1,7 +1,7 @@
 """MS COCO 2017: object detection, 80 classes.
 
 Stored in the normalized detection layout (``mon.data.dataset.detection_layout``; workspace
-``data/docs/datasets.md``): ``<split>/images/`` (JPEG, long side ≤ 640 px) with YOLO labels in ``<split>/labels/``
+``data/rules/datasets.md``): ``<split>/images/`` (JPEG, long side ≤ 640 px) with YOLO labels in ``<split>/labels/``
 (``class cx cy w h``, normalized). Label ids are 0–79 in the order of the COCO category id; ``classes`` keeps
 the COCO id (1–90, with gaps) as ``source_id``. ``train`` and ``val`` are upstream ``train2017`` and
 ``val2017``; test2017 has no public labels and isn't built.

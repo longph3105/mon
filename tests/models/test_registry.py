@@ -59,7 +59,7 @@ def _hashes(value: object) -> list[object]:
 
 
 def test_every_weights_entry_has_full_hashes_and_a_url_or_a_source():
-    """CONVENTIONS, Weights: ``url`` only for the released file itself; else ``meta["source"]``."""
+    """docs/conventions.md, Weights: ``url`` only for the released file itself; else ``meta["source"]``."""
     enums = {e.obj.weights_enum for e in MODELS.entries() if getattr(e.obj, "weights_enum", None) is not None}
     for enum in enums:
         for member in enum:

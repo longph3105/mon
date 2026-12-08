@@ -6,6 +6,7 @@ These rules apply to AI agents working in this repo and add to the workspace `AG
 
 | Path             | Purpose                                      |
 | ---------------- | -------------------------------------------- |
+| `docs/`          | Facts and rules per topic (Docs, below)      |
 | `src/mon/`       | The `mon` package                            |
 | `├ core/`        | Shared infrastructure                        |
 | `├ data/`        | Datasets, loaders, and transforms            |
@@ -13,29 +14,31 @@ These rules apply to AI agents working in this repo and add to the workspace `AG
 | `├ nn/`          | Losses and model helpers                     |
 | `├ models/`      | Models by task                               |
 | `└ runners/`     | Train, predict, evaluate, benchmark, and CLI |
-| `tools/`         | Scripts built on top of `mon`                |
 | `tests/`         | Tests, mirroring `src/mon/`                  |
-| `docs/`          | Long-form documentation                      |
+| `tools/`         | Scripts built on top of `mon`                |
 | `pyproject.toml` | Package metadata and tool settings           |
 | `uv.lock`        | Locked dependencies                          |
 | `CHANGELOG.md`   | User-facing changes                          |
-| `CONVENTIONS.md` | Code conventions for `src/` and `tests/`     |
 | `README.md`      | Installation and usage                       |
 
-- Keep each package's overview in its docstring (`help(mon.data)`). Link to `docs/` rather than restating it.
-- When a change adds a package, folder, top-level file, or capability not covered by an existing `Purpose` (e.g., a new model kind or metric family), update this table in the same commit. Describe what a folder is for, not everything it contains.
+When a change adds a package, folder, top-level file, or capability not covered by an existing `Purpose` (e.g., a new model kind or metric family), update this table in the same commit. Describe what a folder is for, not everything it contains.
 
-## Code Conventions
+## Docs
 
-Read and follow [CONVENTIONS.md](CONVENTIONS.md) before changing `src/` or `tests/`.
+`docs/` holds one file per topic: facts first, then a `Rules (for agents)` section. Results and observations go to the wiki (Logs, below), usage to `README.md`, and each package's overview to its docstring (`help(mon.data)`); tutorials do not belong anywhere in `docs/`. Link to a doc rather than restating it. Before starting a task, read its doc:
+
+- **Any change to `src/` or `tests/`:** [`docs/conventions.md`](docs/conventions.md); follow it.
+- **Datasets, transforms, loaders, predict, and evaluate:** [`docs/data.md`](docs/data.md).
+- **Benchmarks (the cost of a model):** [`docs/efficiency.md`](docs/efficiency.md).
+- **Suite runner (planned, not built):** [`docs/benchmark.md`](docs/benchmark.md), a plan draft until the runner exists.
 
 ## Weights
 
-- Never commit weights, checkpoints, or run outputs (e.g., `*.pt`, `*.pth`, `*.ckpt`, `*.safetensors`). Because `.gitignore` does not cover every format, review `git status` before committing. Store weights in the workspace's `data/zoo/` and run outputs in `data/runs/` (see `../../data/docs/zoo.md` and `../../data/docs/runs.md`).
+Never commit weights, checkpoints, or run outputs (e.g., `*.pt`, `*.pth`, `*.ckpt`, `*.safetensors`). Because `.gitignore` does not cover every format, review `git status` before committing. Store weights in the workspace's `data/zoo/` and run outputs in `data/runs/` (see `../../data/rules/zoo.md` and `../../data/rules/runs.md`).
 
 ## GPU
 
-- Run only one GPU job at a time. Before training, benchmarks, or GPU tests, check `nvidia-smi`; if the GPU is busy, wait or ask the owner.
+Run only one GPU job at a time. Before training, benchmarks, or GPU tests, check `nvidia-smi`; if the GPU is busy, wait or ask the owner.
 
 ## Logs
 

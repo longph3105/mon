@@ -1,6 +1,6 @@
-# CONVENTIONS.md - mon
+# Conventions
 
-Code conventions for `src/mon/` and `tests/`. See [AGENTS.md](AGENTS.md) for general repo rules.
+Part of mon's docs: one file per topic (see [`AGENTS.md`](../AGENTS.md), Docs). Code conventions for `src/mon/` and `tests/`; every bullet is a rule.
 
 ## General
 
@@ -33,7 +33,7 @@ Code conventions for `src/mon/` and `tests/`. See [AGENTS.md](AGENTS.md) for gen
 
 - Models are plain `nn.Module` subclasses that take and return tensors (`forward(image) -> Tensor` or a small dict). Do not use `TensorDict`, `in_keys`/`out_keys`, or `__call__` overrides, and keep constructor arguments strictly architectural. Put one family per `mon/models/<task>/<family>.py` (weights enums, models, and paper loss).
 - Register each model with one `MODELS.add_lazy(name, "module:Class", tasks=..., arch=...)` entry in `mon/models/registry.py`, never a decorator (`tests/models/test_registry.py` validates the index).
-- Define weights as a `WeightsEnum` of `Weights("<task>/<model>/<file>.pt")` under `zoo_dir()` (naming in `data/docs/zoo.md`) with `sha256`. Set `url` only when the zoo file is byte-for-byte identical to the released file (downloads are verified against `sha256`). Converted files (unwrapped, merged, or pruned) omit `url` and record `source` plus the full `source_sha256` in `meta`; unreleased files (the owner's training) record only `source`. Set `weights_enum: ClassVar[type[WeightsEnum]]` on the model class and load via `mon.models.load(name, weights=...)` and `resolve_weights(spec, Enum)`. Raise on missing weight files; never skip silently.
+- Define weights as a `WeightsEnum` of `Weights("<task>/<model>/<file>.pt")` under `zoo_dir()` (naming in `data/rules/zoo.md`) with `sha256`. Set `url` only when the zoo file is byte-for-byte identical to the released file (downloads are verified against `sha256`). Converted files (unwrapped, merged, or pruned) omit `url` and record `source` plus the full `source_sha256` in `meta`; unreleased files (the owner's training) record only `source`. Set `weights_enum: ClassVar[type[WeightsEnum]]` on the model class and load via `mon.models.load(name, weights=...)` and `resolve_weights(spec, Enum)`. Raise on missing weight files; never skip silently.
 - Handle large images with `mon.nn.tiling.tiled_forward`, never a per-model `forward_patch`. Declare stride requirements via `input_multiple: ClassVar[int]`.
 - Implement classical methods as parameter-free modules. Take an explicit image axis (`[B, N, C, H, W]`) for multi-image inputs. Register zero-shot methods with `zero_shot=True` and a `fit` function that fits a fresh network per image (`zs_n2n_denoise`); keep `forward` as the network only, and never resize zero-shot inputs.
 - Implement losses as separate `*Loss` modules returning per-sample values with `reduction="mean"|"sum"|"none"`. Place shared losses in `mon.nn.losses.<family>`; keep a single-model loss in its model module until a second model needs it.
@@ -47,7 +47,7 @@ Code conventions for `src/mon/` and `tests/`. See [AGENTS.md](AGENTS.md) for gen
 
 - Use one training loop (`mon.runners.trainer`). Each trainable model provides a `TrainRecipe` (`mon.nn.training`: step, loss, init, official defaults; alternating optimizers via `optimizers` and `schedule`), referenced from its `MODELS` entry (`train=`). Recipe defaults must reproduce the official training script (`tests/runners/test_trainer_parity.py`), and checkpoints must resume identically.
 - Runners load a dataclass config (`TrainConfig`, `PredictConfig`, `EvaluateConfig`) via `load_config` (YAML + dotlist), resolve runtime values (`seed_everything`, `select_device`, and run directory), and save the resolved config with the seed: `train` and `predict` write `config.yaml` in the run directory; `evaluate` and `benchmark` embed it in their result file (`metrics.yaml` or the `output` YAML), since evaluation writes into a predict run directory and `output` is optional.
-- Place run directories under `runs_dir() / "train"` or `"predict"`, or in an explicit `"eval"`/`"benchmark"` directory (`$RUNS_DIR`, else `$DATA_DIR/runs`; layout in `data/docs/runs.md`). Evaluation writes next to the predictions. Raise if a target directory already exists and is not empty unless `exist_ok` is set; never delete an existing directory.
+- Place run directories under `runs_dir() / "train"` or `"predict"`, or in an explicit `"eval"`/`"benchmark"` directory (`$RUNS_DIR`, else `$DATA_DIR/runs`; layout in `data/rules/runs.md`). Evaluation of `runs/predict/<rest>` writes to `runs/eval/<rest>`, mirroring the predictions; predictions outside `runs/predict/` get their metrics in their own folder. Raise if a target directory already exists and is not empty unless `exist_ok` is set; never delete an existing directory.
 
 ## Tests
 

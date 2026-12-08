@@ -1,7 +1,7 @@
 """BMD-45: CCTV vehicle detection in Bengaluru traffic, by Sharma et al. (IISc, CVPR 2026 Findings).
 
 Built by ``make_bmd_45.sh`` in ``bmd_45/``, in the detection layout (``mon.data.dataset.detection_layout``; workspace
-``data/docs/datasets.md``): ``<split>/images/<id>.png`` (1920×1080), ``<split>/labels/<id>.txt`` (YOLO) and
+``data/rules/datasets.md``): ``<split>/images/<id>.png`` (1920×1080), ``<split>/labels/<id>.txt`` (YOLO) and
 ``<split>/annotations.json`` (COCO, upstream with ``file_name`` reduced to ``<id>.png``). 35,752 train / 10,178 val
 images, 372,890 / 106,292 boxes, 13 vehicle classes (ids 0–12 as upstream).
 

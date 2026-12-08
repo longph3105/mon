@@ -1,6 +1,6 @@
 """LOL-Blur: joint low-light enhancement and deblurring, synthetic dark, blurry frames from video (LEDNet).
 
-Stored in the paired layout (``mon.data.dataset.paired_layout``; workspace ``data/docs/datasets.md``): each split holds
+Stored in the paired layout (``mon.data.dataset.paired_layout``; workspace ``data/rules/datasets.md``): each split holds
 ``images/`` (upstream ``low_blur_noise``: dark, blurry and noisy), ``targets/`` (``high_sharp_scaled``: bright and
 sharp), and three more upstream versions under their own names, ``low_blur/`` (dark and blurry, no noise),
 ``low_sharp/`` (dark only) and ``high_sharp_original/`` (the sharp frame before brightness scaling). Frames are

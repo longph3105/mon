@@ -1,6 +1,6 @@
 """Snow100K: synthetic snow removal by Liu et al. (DesnowNet, IEEE TIP 2018), plus its real snowy photos.
 
-Built by ``make_snow100k.sh`` in ``snow100k/`` (workspace ``data/docs/datasets.md``). Each paired folder holds
+Built by ``make_snow100k.sh`` in ``snow100k/`` (workspace ``data/rules/datasets.md``). Each paired folder holds
 ``images/<name>.jpg`` (snowy), ``targets/<name>.jpg`` (snow-free) and ``masks/<name>.jpg`` (the snow layer's
 opacity, grayscale), matched by name:
 

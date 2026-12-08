@@ -1,6 +1,6 @@
 # Benchmark: complexity of many models across resolutions (plan draft)
 
-Status: **plan draft**, last updated 2026-12-07. The suite runner described here is not built yet. Once it is, this file becomes the guide to `mon benchmark` suites, as `docs/data.md` is for data. The plan started as a playground idea for a curve-method efficiency study; because the tool is general, it belongs in mon, and that study becomes its first suite (section 6). An interim run of that study, made with a script around today's single-model `benchmark()`, is described in section 6.1.
+Status: **plan draft**, last updated 2026-12-07. The suite runner described here is not built yet. Once it is, this file becomes the facts and rules of `mon benchmark` suites, like the other docs; until then, today's single-model method is in `docs/efficiency.md`. The plan started as a playground idea for a curve-method efficiency study; because the tool is general, it belongs in mon, and that study becomes its first suite (section 6). An interim run of that study, made with a script around today's single-model `benchmark()`, is described in section 6.1.
 
 ## 1. Goal
 
@@ -27,10 +27,10 @@ What is missing:
 
 | Gap                                  | Today                                                                                 |
 | ------------------------------------ | ------------------------------------------------------------------------------------- |
-| Many models in one run               | One `mon benchmark` call per model, by hand or in a shell loop (`docs/efficiency.md`) |
+| Many models in one run               | One `mon benchmark` call per model, by hand or in a shell loop                        |
 | Size sweep on random input           | One `size` per call                                                                   |
 | Largest size that fits               | Read off the OOM rows only                                                            |
-| Cross-model summary and scaling fits | Written by hand into `docs/efficiency.md`                                             |
+| Cross-model summary and scaling fits | Written by hand into the wiki                                                         |
 | Inputs for other model kinds         | Hard-coded: one image, or an MEF stack                                                |
 | Tail latency and throughput          | Mean, median, and standard deviation only                                             |
 | Precision and compilation            | float32 eager mode only                                                               |
@@ -67,7 +67,7 @@ rerun: false                       # reuse a matching result already on disk (3.
 
 ### 3.2 Where results go
 
-Results are kept per device and model rather than per study, so they accumulate and can be reused (`../../data/docs/runs.md`, Benchmark):
+Results are kept per device and model rather than per study, so they accumulate and can be reused (`../../data/rules/runs.md`, Benchmark):
 
 ```text
 runs/benchmark/<device>/
@@ -84,7 +84,7 @@ runs/benchmark/<device>/
 - **Reuse:** before measuring, the suite looks for the newest result of the same model and variant on the same device, and reuses it if it covers the suite's sizes with the same timing settings and mon commit. `rerun: true` measures again. The summary lists which files were reused.
 - A single `mon benchmark` call with `output=` still writes where it is told; without `output=`, it writes into the same layout.
 - Optional process isolation (`isolate: true`) runs each model in its own subprocess, so a hard CUDA failure or a leaked allocator cache cannot affect the next model. It is slower, so the default is off.
-- Archiving follows `../../data/docs/runs.md` (Archives): one zip per device, `archives/runs/benchmark/<device>.zip`, extracted before a run and replaced by the owner after each run.
+- Archiving follows `../../data/rules/runs.md` (Archives): one zip per device, `archives/runs/benchmark/<device>.zip`, extracted before a run and replaced by the owner after each run.
 
 ### 3.3 Inputs for any kind of model
 
@@ -97,7 +97,7 @@ Generalizing the input is the core change. Today, `benchmark()` builds `[B, 3, H
    - video tasks: `frames` frames.
 3. `input_multiple` padding stays as it is. A model with a fixed input size (e.g., classification at 224²) declares `input_size: ClassVar[tuple[int, int]]`, and the sweep skips it with a note.
 
-Outputs are left untouched; tensors, dicts, and tuples are all fine for timing. The rule "every model must be benchmarkable" goes into `CONVENTIONS.md` (Models), enforced by a smoke test over `MODELS` at 64².
+Outputs are left untouched; tensors, dicts, and tuples are all fine for timing. The rule "every model must be benchmarkable" goes into `docs/conventions.md` (Models), enforced by a smoke test over `MODELS` at 64².
 
 ### 3.4 Added measurements
 
@@ -119,7 +119,7 @@ For each model and aspect ratio, bisect the side length on random input between 
 After all models have run, the suite writes the following to `runs/benchmark/<device>/_suites/<suite>_<YYYY-MM-DD>/`:
 
 - `summary.csv`: one row per model and size with every metric; the long table that plots are made from.
-- `tables.md`: model × size grids for latency, memory, GMACs, and MP/s in the format of `docs/efficiency.md` (OOM marked), ready to paste into the wiki.
+- `tables.md`: model × size grids for latency, memory, GMACs, and MP/s (OOM marked), ready to paste into the wiki.
 - `scaling.csv`, per model:
   - the latency exponent *k* (latency ∝ pixels^k, from a log-log fit over sizes from `scaling_from`, default 720p, to skip launch overhead);
   - the memory slope (MiB per MP) and intercept;
@@ -140,20 +140,20 @@ A `mon.runners.benchmarker.summarize(suite_dir)` function rebuilds these from th
 | `BenchmarkSuiteConfig`, suite loop, max size, `summarize` | `src/mon/runners/benchmarker.py` (split out `benchmark_suite.py` if it exceeds about 800 lines)                                                                                                          |
 | Element-wise counter, latency percentiles, CPU RSS        | `src/mon/nn/complexity.py`                                                                                                                                                                               |
 | Environment record and device slug                        | `src/mon/core/runtime.py` (`environment_info()`, `device_slug()`), shared with `train` and `evaluate`                                                                                                    |
-| `example_inputs`, `benchmark_stats`, `input_size` hooks   | A convention in `CONVENTIONS.md`; implemented per model where needed                                                                                                                                     |
+| `example_inputs`, `benchmark_stats`, `input_size` hooks   | A convention in `docs/conventions.md`; implemented per model where needed                                                                                                                                |
 | `tags`                                                    | `src/mon/models/registry.py`; `tests/models/test_registry.py`                                                                                                                                            |
 | Suite configs                                             | `configs/benchmark/*.yaml` (a new top-level folder; update the `AGENTS.md` Layout table)                                                                                                                 |
 | Tests                                                     | `tests/runners/test_benchmarker.py` (a suite of two tiny models on CPU, reuse of existing results, `summarize`, max size on a fake OOM), `tests/nn/test_complexity.py`, and a `MODELS` smoke test at 64² |
-| Guide                                                     | This file, rewritten from plan to guide; `docs/efficiency.md` becomes the first suite's results or moves to the wiki                                                                                     |
+| Guide                                                     | This file, rewritten from plan to facts and rules (merged with `docs/efficiency.md`)                                                                                                                     |
 | Changelog                                                 | `CHANGELOG.md`, Added                                                                                                                                                                                    |
 
 ## 5. Phases
 
 Each phase is one commit or a small series, tested, with a `CHANGELOG.md` entry.
 
-1. **Suite runner.** `BenchmarkSuiteConfig`, explicit `models` plus `select` (tasks, arch, names), `data` and `sweep` sizes, the `<device>/<model>/<variant>` layout with reuse (`device_slug()`), the environment record, `summary.csv`, `tables.md`, and `files.txt`. Rerunning the 15 models of `docs/efficiency.md` as one suite must reproduce its numbers (within about 2% from 720p up). This unblocks the curve study.
+1. **Suite runner.** `BenchmarkSuiteConfig`, explicit `models` plus `select` (tasks, arch, names), `data` and `sweep` sizes, the `<device>/<model>/<variant>` layout with reuse (`device_slug()`), the environment record, `summary.csv`, `tables.md`, and `files.txt`. Rerunning the 15 models of the 2026-11-19 RTX 3090 study (`runs/benchmark/rtx_3090/_suites/efficiency_2026-11-19/files.txt`) as one suite must reproduce their numbers (within about 2% from 720p up). This unblocks the curve study.
 2. **Max size and scaling.** Bisection, `max_size.csv`, `scaling.csv`, and plots with the `gui` extra.
-3. **Any model kind.** `example_inputs`, `input_size`, the per-task input table, the `MODELS` smoke test, and the convention in `CONVENTIONS.md`.
+3. **Any model kind.** `example_inputs`, `input_size`, the per-task input table, the `MODELS` smoke test, and the convention in `docs/conventions.md`.
 4. **More measurements.** Percentiles, throughput, CPU memory, `dtype` / `channels_last` / `compile` / `tf32`, and `benchmark_stats` (CLODE `nfe`).
 5. **Element-wise FLOPs.** The pointwise counter, checked against hand counts for Zero-DCE's curve iterations.
 6. **Tags.** `tags` in the registry and `select.tags`. This is small and can move earlier.

@@ -90,7 +90,7 @@ uv run mon benchmark model=zero_dce data=testkit_efficiency output=zero_dce.yaml
 uv run mon benchmark model=colie data=testkit_efficiency  # zero-shot: times the per-image fit
 ```
 
-See [docs/data.md](docs/data.md) for datasets, transforms, and loaders, and [docs/efficiency.md](docs/efficiency.md) for LLE model efficiency across resolutions (256² to 8K on RTX 3090).
+See [docs/data.md](docs/data.md) for datasets, transforms, and loaders, and [docs/efficiency.md](docs/efficiency.md) for how `mon benchmark` measures cost.
 
 ## Citation
 

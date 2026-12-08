@@ -1,10 +1,10 @@
-# Data: datasets, transforms, loaders
+# Data
 
-This guide explains how `mon.data` turns files on disk into training batches and restores predictions to their original image size. API details live in the docstrings (`help(mon.data)`); this page shows how the pieces fit together. Every Python block below runs in the test suite (`tests/docs/test_data_md.py`), top to bottom, in a single interpreter.
+Part of mon's docs: one file per topic, facts then rules (see [`AGENTS.md`](../AGENTS.md), Docs). API details live in the docstrings (`help(mon.data)`); dataset IDs and layouts live in the workspace's `data/rules/datasets.md`, and the catalog in `data/docs/datasets.md`.
 
-## 1. Where the data lives
+## Paths
 
-`mon` never hardcodes data paths. It reads environment variables:
+`mon` never hardcodes data paths; it reads environment variables (check them with `uv run python -m mon.core.path`):
 
 | Variable       | Meaning                               | Default              |
 | -------------- | ------------------------------------- | -------------------- |
@@ -13,176 +13,53 @@ This guide explains how `mon.data` turns files on disk into training batches and
 | `ZOO_DIR`      | Pretrained weights                    | `$DATA_DIR/zoo`      |
 | `RUNS_DIR`     | Run outputs (created when needed)     | `$DATA_DIR/runs`     |
 
-Check them with `uv run python -m mon.core.path`.
+## Datasets
 
-Each dataset has one **ID** (e.g., `lol_v1`): its folder (`$DATASETS_DIR/lol_v1/`) and its registry name use the same string. Datasets follow a normalized layout per task family. Paired restoration datasets (low-light, denoising, …) store inputs in `<split>/images/` and ground truth in `<split>/targets/`, paired by filename. Multi-exposure datasets (`sice`) store one folder of exposures per scene and one target per scene, mapping each input to its target's name with `FolderDataset.pair_key`. Unpaired test sets (`unpaired_layout`: `<split>/images/` only) are grouped under one folder ID, `unpaired_lol/<set>/`, and registered per set (`dicm`, `fusion`, `lime`, `mef`, `npe`, `vv`), because papers report them separately. The workspace's `data/docs/datasets.md` defines all IDs and layouts and lists every dataset.
+- **ID:** Each dataset has one ID (e.g., `lol_v1`), used for both its folder (`$DATASETS_DIR/lol_v1/`) and its registry name.
+- **Registry:** `DATASETS` maps IDs to dataset classes; the first lookup imports `mon.data.zoo`, which registers them all. `DATASETS.build("lol_v1", "test")` equals `LOLv1("test")`; `DATASETS.names(tasks=Task.LLE)` lists IDs by task.
+- **Layouts** (one per task family):
+  - Paired restoration (low-light, denoising, …): inputs in `<split>/images/`, ground truth in `<split>/targets/`, paired by filename.
+  - Multi-exposure (`sice`): one folder of exposures per scene and one target per scene; `FolderDataset.pair_key` maps each input to its target's name.
+  - Unpaired test sets (`unpaired_layout`: `<split>/images/` only): grouped under one folder ID, `unpaired_lol/<set>/`, and registered per set (`dicm`, `fusion`, `lime`, `mef`, `npe`, `vv`), because papers report them separately.
+  - Classification (`cifar10`, `cifar100`, `mnist`, `fashion_mnist`): `<split>/<class>/<index>.png` plus `classes.txt` listing class names in label-ID order; classes subclass `ClassFolderDataset` with `classification_layout(...)`.
+  - Other layouts: `layout` built from `Modality(dir, kind)`, where `kind` is `image`, `mask`, `depth`, `yolo`, or `voc`.
+- **Options:** `root=` loads a copy outside `DATASETS_DIR`; `on_missing="skip"` drops samples with a missing file instead of raising.
 
-## 2. Loading a registered dataset
+## Samples
 
-`DATASETS` maps IDs to dataset classes. The first lookup imports `mon.data.zoo`, which registers all datasets.
+- A sample is a plain dict: `{"image", "target", "meta"}` for paired sets, `{"image", "label", "meta"}` for classification.
+- Image-like values are `torchvision.tv_tensors` (`Image`, `Mask`), kept as stored on disk: 8-bit files load as `uint8`, 16-bit as `uint16`, and nothing is scaled.
+- `meta` is a `SampleMeta`: index, stem, split, source paths, and `orig_size` (the size before transforms).
+- Classification: `label` is a scalar `int64`; `meta.stem` is `"<class>/<index>"` (`<index>`: position in the upstream split). MNIST and Fashion-MNIST load as 1-channel grayscale (`image_mode = "gray"`), CIFAR as RGB. CIFAR-100 contains 26 groups of byte-identical images, some with conflicting labels (see `mon.data.zoo.cifar`).
 
-```python
-import torch
-from torchvision.transforms import v2
+## Transforms
 
-from mon.core.enums import Split, Task
-from mon.data import DATASETS
+- Transforms are `torchvision.transforms.v2` and act on the whole sample dict.
+- A v2 photometric transform (color jitter, noise) changes *every* `Image` in the sample, the target included.
+- Helpers in `mon.data.transforms`: `ApplyTo(keys, t)` (apply `t` to some keys only), `ResizeToMultiple(n)` (resize to multiples of a stride, for training), `PadToMultiple(n)` (pad bottom and right, for inference), `MinMaxNormalize()` (scale each image to `[0, 1]` by its own range, for depth, RAW, or HDR).
 
-DATASETS.names(tasks=Task.LLE)           # ['lol_v1', 'lol_v2_real', …]
-ds = DATASETS.build("lol_v1", "test")    # same as LOLv1("test")
-sample = ds[0]
-sorted(sample)                           # ['image', 'meta', 'target']
-sample["image"].shape, sample["image"].dtype   # (torch.Size([3, H, W]), torch.uint8)
-sample["meta"].stem, sample["meta"].orig_size  # file stem, Size(height=H, width=W)
-```
+## Loaders
 
-A sample is a plain dict:
+- `create_dataloader` wraps `torch.utils.data.DataLoader` with `mon`'s `collate` and a seeded generator.
+- `collate` stacks same-shape tensors into `[B, …]`; `meta`, boxes, and labels stay per-sample lists, and classification `label` stacks into a `[B]` tensor.
+- With `seed=None` (default) the loader draws its seed from torch's global RNG, so `seed_everything(seed)` alone makes the shuffle order and worker RNGs reproducible; `seed=` fixes them independently.
+- `ImageFolder` loads images outside the registry (a folder, a file, or a list of files): it searches subfolders, skips hidden files (such as macOS `._*`), and stores each path relative to the folder in `meta.stem`.
 
-- Image-like values are `torchvision.tv_tensors` (`Image`, `Mask`), kept as stored on disk: 8-bit files load as `uint8`, 16-bit files load as `uint16`, and nothing is scaled yet.
-- `meta` is a `SampleMeta` containing the index, stem, split, source paths, and the image size before transforms.
+## Inference
 
-Pass `root=` to load a copy outside `DATASETS_DIR`; pass `on_missing="skip"` to drop samples with a missing file instead of raising.
+- `pad_to_multiple(x, n)` reflect-pads to a stride multiple and returns the original size; `crop_to(pred, size)` crops back. With `PadToMultiple` in the transform, crop with `meta.orig_size`.
+- `mon predict` pads inputs to the model's `input_multiple`, fits zero-shot models per image, saves outputs clamped to `[0, 1]` with the resolved configuration, and writes to `$RUNS_DIR/predict/<model>/<weights>/<data>/` (`<weights>` is `zero_shot` for a per-image fit; `run_dir=` overrides). `PredictConfig` lists every key.
+- `mon evaluate` pairs predictions with targets by stem and writes `metrics.csv` and `metrics.yaml` to the matching `runs/eval/<model>/<weights>/<data>/` (or into the prediction folder when it lies outside `runs/predict/`; `output_dir=` overrides). `gt_mean=true` adds the GT-mean protocol. Run layout: the workspace's `data/rules/runs.md`.
 
-## 3. Transforms
+## Rules (for agents)
 
-Transforms use `torchvision.transforms.v2` and operate on the whole sample dict. Apply them in two stages:
-
-1. **Geometric** (crop, flip, resize) on the whole sample, so input and target stay aligned.
-2. **Photometric** (color jitter, noise) only on the input, via `ApplyTo`. A v2 photometric transform modifies *every* `Image` in the sample, including the ground-truth target.
-
-```python
-from mon.data import ApplyTo
-
-train_tf = v2.Compose([
-    v2.RandomCrop(256),
-    v2.RandomHorizontalFlip(),
-    ApplyTo(["image"], v2.ColorJitter(brightness=0.1, contrast=0.1)),  # input only
-    v2.ToDtype(torch.float32, scale=True),                             # uint8 → float in [0, 1]
-])
-train = DATASETS.build("lol_v1", "train", transform=train_tf)
-s = train[0]
-s["image"].shape, s["target"].shape      # both (3, 256, 256), same crop and flip
-```
-
-Additional helpers in `mon.data.transforms` fill gaps in v2:
-
-- `ResizeToMultiple(32)`: resize height and width to multiples of a network stride (for training).
-- `PadToMultiple(32)`: pad the bottom and right edges to a multiple instead (for inference; see section 5).
-- `MinMaxNormalize()`: scale each image to [0, 1] by its own range, for depth, RAW, or HDR data.
-
-For detection datasets, follow crops with `v2.SanitizeBoundingBoxes()` so labels are dropped along with removed boxes.
-
-## 4. Loaders and reproducibility
-
-`create_dataloader` wraps `torch.utils.data.DataLoader` with `mon`'s `collate` function and a seeded generator.
-
-```python
-from mon.core.runtime import seed_everything
-from mon.data import create_dataloader
-
-seed = seed_everything(0)                # seeds Python, NumPy, torch; returns the seed to save
-loader = create_dataloader(train, batch_size=2, shuffle=True, num_workers=0)
-batch = next(iter(loader))
-batch["image"].shape                     # (2, 3, 256, 256)
-len(batch["meta"])                       # 2: per-sample metadata stays a list
-```
-
-- `collate` stacks same-shape tensors into `[B, …]`; `meta`, boxes, and labels stay per-sample lists.
-- With `seed=None` (default), the loader draws its seed from torch's global RNG, so `seed_everything` alone makes the shuffle order and worker RNGs reproducible. Pass `seed=` to fix them independently.
-- Full-size images stack into a batch only when they share the same dimensions; otherwise use crops or `batch_size=1`.
-
-## 5. Inference: pad, predict, crop back
-
-Networks with a stride require input dimensions that are multiples of that stride (often 8–32). At inference, **pad rather than resize**: cropping undoes padding exactly, whereas resizing in and back out resamples the output twice and shifts the metrics.
-
-```python
-from mon.data import crop_to, pad_to_multiple
-
-model = torch.nn.Conv2d(3, 3, 3, padding=1).eval()   # stand-in for an enhancement network
-
-test = DATASETS.build("lol_v1", "test", transform=v2.ToDtype(torch.float32, scale=True))
-batch = next(iter(create_dataloader(test, batch_size=1)))
-x, size = pad_to_multiple(batch["image"], 32)        # reflect-padded, plus the original Size
-with torch.no_grad():
-    pred = crop_to(model(x), size)                   # back to the input size
-assert pred.shape == batch["target"].shape
-```
-
-To pad inside the dataset instead (e.g., to batch images of different sizes after padding), include `PadToMultiple(32)` in the transform and crop each prediction with `crop_to(pred, meta.orig_size)`.
-
-To predict on images that are not in a registered dataset (a folder, a single file, or a list of files), use `ImageFolder`. It searches subfolders, skips hidden files (such as macOS `._*` files), and stores each image's path relative to the folder in `meta.stem` so outputs can mirror the input tree:
-
-```python
-from mon.data import ImageFolder, write_image
-
-inputs = ImageFolder(test.root / "test" / "images", transform=v2.ToDtype(torch.float32, scale=True))
-out_dir = test.root.parent.parent / "runs" / "demo"          # in real code: the run directory
-for batch in create_dataloader(inputs, batch_size=1):
-    x, size = pad_to_multiple(batch["image"], 32)
-    with torch.no_grad():
-        pred = crop_to(model(x), size).clamp(0, 1)
-    meta = batch["meta"][0]
-    write_image(pred[0], out_dir / f"{meta.stem}.png")      # night/0001.jpg → night/0001.png
-```
-
-`mon.runners.predict` handles all of this for any registered model: it pads inputs to the model's `input_multiple`, fits zero-shot models per image, and saves outputs clamped to `[0, 1]` along with the resolved configuration. From the shell:
-
-```text
-uv run mon predict model=zero_dce weights=sice_me data=path/to/night   # or data=lol_v1 split=test
-```
-
-Outputs land in `$RUNS_DIR/predict/<model>/<weights>/<data>/` (where `<weights>` is `zero_shot` for a zero-shot fit, and `$RUNS_DIR` defaults to `$DATA_DIR/runs`); pass `run_dir=…` to override the location. `PredictConfig` lists every available key (`device`, `tile`, `save_extra`, `fit_args`, …).
-
-Score saved outputs with `mon evaluate`. It pairs prediction files with targets by stem and writes `metrics.csv` and `metrics.yaml` into the matching `runs/eval/<model>/<weights>/<data>/` directory (or into the prediction folder itself when it lies outside `runs/predict/`; pass `output_dir=` to choose another location). Pass `gt_mean=true` to include the GT-mean protocol:
-
-```text
-uv run mon evaluate pred=$RUNS_DIR/predict/zero_dce/sice_me/lol_v1_test data=lol_v1 "metrics=[psnr,ssim,lpips]"
-```
-
-## 6. Classification datasets
-
-`cifar10`, `cifar100`, `mnist`, and `fashion_mnist` are stored as `<split>/<class>/<index>.png` with a `classes.txt` file listing class names in label-ID order. Samples are `{"image", "label", "meta"}`; `label` is a scalar `int64`, so batches carry a `[B]` label tensor ready for `cross_entropy`.
-
-```python
-from collections import Counter
-
-from torch.nn import functional as F
-
-mnist = DATASETS.build("mnist", "train", transform=v2.Compose([
-    v2.RandomCrop(28, padding=2),
-    v2.ToDtype(torch.float32, scale=True),           # uint8 → [0, 1]
-    v2.Normalize(mean=[0.1307], std=[0.3081]),       # MNIST statistics
-]))
-mnist.classes.names                                  # ['0', '1', …, '9']: label id = position
-Counter(mnist.labels)                                # class counts without decoding any image
-
-batch = next(iter(create_dataloader(mnist, batch_size=4, shuffle=True)))
-batch["image"].shape, batch["label"].shape           # (4, 1, 28, 28), (4,)
-classifier = torch.nn.Sequential(torch.nn.Flatten(), torch.nn.Linear(28 * 28, 10))
-loss = F.cross_entropy(classifier(batch["image"]), batch["label"])
-```
-
-- MNIST and Fashion-MNIST load as 1-channel grayscale images (`image_mode = "gray"`); CIFAR loads as RGB.
-- `meta.stem` is `"<class>/<index>"`, where `<index>` is the image's position in the upstream split.
-- CIFAR-100 contains 26 groups of byte-identical images, some with conflicting labels; see `mon.data.zoo.cifar`.
-
-## 7. Adding a dataset
-
-1. Place the data in `$DATASETS_DIR/<id>/` using the normalized layout and add its row to `data/docs/datasets.md`.
-2. Declare and register the class in a `mon.data.zoo` module:
-
-   ```python
-   from mon.data.dataset import FolderDataset, paired_layout, register_dataset
-
-   @register_dataset("my_paired", tasks={Task.LLE})
-   class MyPaired(FolderDataset):
-       """My paired dataset: N train and M test pairs. Note any overlap with other datasets."""
-
-       folder = "my_paired"
-       layout = paired_layout("train", "test")
-   ```
-
-3. Import that module in `src/mon/data/zoo/__init__.py`; otherwise, the decorator never runs and the ID is missing from `DATASETS`.
-4. Add tests in `tests/data/zoo/`: synthetic folder tests, plus `slow` checks on the real data (counts, format, and no train/test overlap) that skip when the data is not present on the machine. See `tests/data/zoo/test_lol.py`.
-
-For other layouts, define `layout` manually with `Modality(dir, kind)`, where `kind` is one of `image`, `mask`, `depth`, `yolo`, or `voc`. Classification datasets (`<split>/<class>/<image>` plus `classes.txt`) subclass `ClassFolderDataset` with `layout = classification_layout("train", "test")` instead; their samples are `{"image", "label", "meta"}`, and `collate` stacks `label` into a `[B]` tensor.
+- **Paths:** Never hardcode a data path in code or tests; use the variables above.
+- **Two-stage transforms:** Apply geometric transforms (crop, flip, resize) to the whole sample so input and target stay aligned; wrap photometric transforms in `ApplyTo(["image"], ...)` so the target is untouched.
+- **Detection crops:** Follow crops with `v2.SanitizeBoundingBoxes()` so labels are dropped along with removed boxes.
+- **Pad, don't resize, at inference:** Pad to the stride and crop back. Resizing in and out resamples the output twice and shifts the metrics.
+- **Batching full-size images:** They stack only when they share dimensions; otherwise use crops or `batch_size=1`.
+- **Adding a dataset:**
+  1. Place it in `$DATASETS_DIR/<id>/` in the normalized layout and add its row to `data/docs/datasets.md` (following `data/rules/download.md`).
+  2. Register the class with `@register_dataset("<id>", tasks={...})` in its family's `mon.data.zoo` module, with `folder` and `layout` set; record the counts and any overlap with other datasets in its docstring ([`docs/conventions.md`](conventions.md), Data).
+  3. Import that module in `src/mon/data/zoo/__init__.py`; otherwise the decorator never runs and the ID is missing from `DATASETS`.
+  4. Add tests in `tests/data/zoo/`: synthetic-folder tests, plus `slow` checks on the real data (counts, format, no train/test overlap) that skip when the data is absent (see `tests/data/zoo/test_lol.py`).

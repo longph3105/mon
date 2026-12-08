@@ -1,6 +1,6 @@
 """LoLI-Street: synthetic low-light street scenes at three darkness levels, plus a real low-light test set.
 
-Stored in the multi-exposure layout (workspace ``data/docs/datasets.md``): ``<split>/images/<n>/<level>.jpg``
+Stored in the multi-exposure layout (workspace ``data/rules/datasets.md``): ``<split>/images/<n>/<level>.jpg``
 with ``<level>`` in ``dense``, ``moderate``, ``light`` (darkest to lightest), one normal-light
 target per scene in ``<split>/targets/<n>.jpg``, and ``test/images/Test_<k>.jpg`` (real dusk
 frames, no targets). All images are 512×512 JPEGs. One sample per low-light image,

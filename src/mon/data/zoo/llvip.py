@@ -1,6 +1,6 @@
 """LLVIP: low-light pedestrian detection on aligned visible-infrared pairs.
 
-Stored in the detection layout (``mon.data.dataset.detection_layout``; workspace ``data/docs/datasets.md``) plus
+Stored in the detection layout (``mon.data.dataset.detection_layout``; workspace ``data/rules/datasets.md``) plus
 ``<split>/infrared/``: ``<split>/images/`` holds the visible images and ``<split>/infrared/`` the registered
 infrared images under the same names (both JPEG, 1280×1024), sharing the YOLO labels in ``<split>/labels/``
 (one class, ``person``). Samples are ``{"image", "infrared", "boxes", "labels", "meta"}``; the infrared image is

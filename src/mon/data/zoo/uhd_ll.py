@@ -9,7 +9,7 @@ Warning:
     byte-identical files, and 82 test targets in 23 groups (the inputs are all distinct), so pairs
     aren't independent; never re-split randomly by image. No file is shared between train and test.
     At 4K most models need tiled inference (``mon.nn.tiling``) or a downsampled copy to fit in
-    memory (see ``docs/efficiency.md``).
+    memory (results in the workspace wiki's ``curve_lle_rtx_3090`` experiment page).
 
 Examples:
     >>> from mon.core.enums import Split, Task
