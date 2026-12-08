@@ -81,7 +81,7 @@ model = mon.models.load("zero_dce", device="auto")  # weights="default" → rele
 enhanced = model(image)["enhanced"]                 # image: [B, 3, H, W] float in [0, 1]
 ```
 
-Command-line interface (OmegaConf dotlist arguments; each run saves its resolved configuration in its run directory under `$RUNS_DIR`):
+CLI (OmegaConf dotlist arguments; each run saves its resolved configuration in its run directory under `$RUNS_DIR`):
 
 ```shell
 uv run mon train model=zero_dce device=cuda:0
