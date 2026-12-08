@@ -1,0 +1,23 @@
+# General
+
+Part of mon's rules (see [`AGENTS.md`](../AGENTS.md), Routing). These rules apply to all work in this repo, in addition to the workspace `AGENTS.md` (`../../AGENTS.md`, repo [longph3105/workspace](https://github.com/longph3105/workspace)).
+
+## Docs, rules, and layout
+
+- `rules/` holds one file per topic: facts first, then `Rules (for agents)`. `docs/` holds only plans (`docs/benchmark.md`), never instructions; when a plan is built, its facts and rules move to `rules/`. `AGENTS.md` holds only the Layout table and Routing. Never put rules in `docs/` or `AGENTS.md`.
+- Results and observations go to the wiki (Logs, below), usage to `README.md`, and each package's overview to its docstring (`help(mon.data)`); tutorials do not belong anywhere in `docs/` or `rules/`. Link to a doc or rule rather than restating it.
+- When a change adds a package, folder, top-level file, or capability not covered by an existing `Purpose` (e.g., a new model kind or metric family), update the Layout table in `AGENTS.md` in the same commit. Describe what a folder is for, not everything it contains.
+
+## Weights
+
+Never commit weights, checkpoints, or run outputs (e.g., `*.pt`, `*.pth`, `*.ckpt`, `*.safetensors`). Because `.gitignore` does not cover every format, review `git status` before committing. Store weights in the workspace's `data/zoo/` and run outputs in `data/runs/` (see `../../data/rules/zoo.md` and `../../data/rules/runs.md`).
+
+## GPU
+
+Run only one GPU job at a time. Before training, benchmarks, or GPU tests, check `nvidia-smi`; if the GPU is busy, wait or ask the owner.
+
+## Logs
+
+- Log work in `../../coord/logs/<machine>/YYYY-MM-DD.md` with `Scope: code/mon`, following `../../coord/AGENTS.md` and `../../coord/templates/log.md`.
+- Record version changes in `CHANGELOG.md` and experimental results (metrics, parity numbers) in the wiki (`../../wiki/notes/experiments/`), referencing them in the log entry.
+- Older repo logs live in git history: up to 3.0.0 at `v3.0.0`, 3.0.1 at `v3.0.1`, and 3.0.2 through 2026-11-27 at `9977c1e` (`git show 9977c1e:logs/<machine>/YYYY-MM-DD.md`).

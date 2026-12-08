@@ -90,7 +90,7 @@ uv run mon benchmark model=zero_dce data=testkit_efficiency output=zero_dce.yaml
 uv run mon benchmark model=colie data=testkit_efficiency  # zero-shot: times the per-image fit
 ```
 
-See [docs/data.md](docs/data.md) for datasets, transforms, and loaders, and [docs/efficiency.md](docs/efficiency.md) for how `mon benchmark` measures cost.
+See [rules/data.md](rules/data.md) for datasets, transforms, and loaders, and [rules/efficiency.md](rules/efficiency.md) for how `mon benchmark` measures cost.
 
 ## Citation
 

@@ -1,6 +1,6 @@
 # Data
 
-Part of mon's docs: one file per topic, facts then rules (see [`AGENTS.md`](../AGENTS.md), Docs). API details live in the docstrings (`help(mon.data)`); dataset IDs and layouts live in the workspace's `data/rules/datasets.md`, and the catalog in `data/docs/datasets.md`.
+Part of mon's rules (see [`AGENTS.md`](../AGENTS.md), Routing): facts first, then `Rules (for agents)`. API details live in the docstrings (`help(mon.data)`); dataset IDs and layouts live in the workspace's `data/rules/datasets.md`, and the catalog in `data/docs/datasets.md`.
 
 ## Paths
 
@@ -53,13 +53,13 @@ Part of mon's docs: one file per topic, facts then rules (see [`AGENTS.md`](../A
 
 ## Rules (for agents)
 
-- **Paths:** Never hardcode a data path in code or tests; use the variables above.
+- **Paths:** Never hardcode a data path in code or tests; use the variables above (Paths).
 - **Two-stage transforms:** Apply geometric transforms (crop, flip, resize) to the whole sample so input and target stay aligned; wrap photometric transforms in `ApplyTo(["image"], ...)` so the target is untouched.
 - **Detection crops:** Follow crops with `v2.SanitizeBoundingBoxes()` so labels are dropped along with removed boxes.
 - **Pad, don't resize, at inference:** Pad to the stride and crop back. Resizing in and out resamples the output twice and shifts the metrics.
 - **Batching full-size images:** They stack only when they share dimensions; otherwise use crops or `batch_size=1`.
 - **Adding a dataset:**
   1. Place it in `$DATASETS_DIR/<id>/` in the normalized layout and add its row to `data/docs/datasets.md` (following `data/rules/download.md`).
-  2. Register the class with `@register_dataset("<id>", tasks={...})` in its family's `mon.data.zoo` module, with `folder` and `layout` set; record the counts and any overlap with other datasets in its docstring ([`docs/conventions.md`](conventions.md), Data).
+  2. Register the class with `@register_dataset("<id>", tasks={...})` in its family's `mon.data.zoo` module, with `folder` and `layout` set; record the counts and any overlap with other datasets in its docstring ([`rules/conventions.md`](conventions.md), Data).
   3. Import that module in `src/mon/data/zoo/__init__.py`; otherwise the decorator never runs and the ID is missing from `DATASETS`.
   4. Add tests in `tests/data/zoo/`: synthetic-folder tests, plus `slow` checks on the real data (counts, format, no train/test overlap) that skip when the data is absent (see `tests/data/zoo/test_lol.py`).

@@ -1,6 +1,6 @@
 # Efficiency
 
-Part of mon's docs: one file per topic, facts then rules (see [`AGENTS.md`](../AGENTS.md), Docs). This file covers how `mon benchmark` measures a model's cost. Results live in the wiki (`../../wiki/notes/experiments/`, e.g., `curve_lle_rtx_3090`, `curve_lle_agx_orin`), raw files in `$RUNS_DIR/benchmark/` (layout and archives: the workspace's `data/rules/runs.md`). The planned multi-model suite runner is in [`docs/benchmark.md`](benchmark.md).
+Part of mon's rules (see [`AGENTS.md`](../AGENTS.md), Routing): facts first, then `Rules (for agents)`. This file covers how `mon benchmark` measures a model's cost. Results live in the wiki (`../../wiki/notes/experiments/`, e.g., `curve_lle_rtx_3090`, `curve_lle_agx_orin`), raw files in `$RUNS_DIR/benchmark/` (layout and archives: the workspace's `data/rules/runs.md`). The planned multi-model suite runner is in [`docs/benchmark.md`](../docs/benchmark.md).
 
 ## Measurements
 
@@ -29,8 +29,8 @@ Part of mon's docs: one file per topic, facts then rules (see [`AGENTS.md`](../A
 
 ## Rules (for agents)
 
-- Check `nvidia-smi` first and run one GPU job at a time ([`AGENTS.md`](../AGENTS.md), GPU).
+- Check `nvidia-smi` first and run one GPU job at a time ([`rules/general.md`](general.md), GPU).
 - Write results to `$RUNS_DIR/benchmark/<device>/<model>/<variant>_<YYYY-MM-DD>.yaml` (`data/rules/runs.md`, Benchmark), and extract the device's archive before a run (`data/rules/runs.md`).
 - The result records only the config and device name, so log the rest of what affects timing in the run's `coord/` entry: driver, CUDA, PyTorch, and `mon` commit. Name non-default settings in `<variant>` (e.g., `s12_fp32`; stock: `default_fp32`).
 - Compare latencies only within one device and one settings set; below 512², compare only across repeated runs.
-- Report results in the wiki (`AGENTS.md`, Logs), not in `docs/`.
+- Report results in the wiki ([`rules/general.md`](general.md), Logs), not in `docs/` or `rules/`.

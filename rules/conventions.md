@@ -1,6 +1,6 @@
 # Conventions
 
-Part of mon's docs: one file per topic (see [`AGENTS.md`](../AGENTS.md), Docs). Code conventions for `src/mon/` and `tests/`; every bullet is a rule.
+Part of mon's rules (see [`AGENTS.md`](../AGENTS.md), Routing). Code conventions for `src/mon/` and `tests/`; every bullet is a rule.
 
 ## General
 
