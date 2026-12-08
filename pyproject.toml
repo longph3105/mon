@@ -10,6 +10,7 @@
 # Installation:
 #   uv sync                 # core (headless OpenCV)
 #   uv sync --extra gui     # + matplotlib, PySide6 for display
+#   On a Jetson (Linux aarch64), `uv sync` installs self-built torch wheels; see [tool.uv.sources].
 #
 # References:
 #   - pyproject.toml: https://packaging.python.org/en/latest/
@@ -113,7 +114,16 @@ ignore_missing_imports = true
 required-environments = [
     "sys_platform == 'darwin' and platform_machine == 'arm64'",
     "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",  # Jetson
 ]
+
+# --- Jetson (JetPack 6 / L4T R36.4, CUDA 12.6, cuDNN 9.3, sm_87) ---
+# PyPI's torch needs a CUDA 13 driver and sees no GPU on JetPack 6, so Linux aarch64 uses wheels built from source
+# (Python 3.14, no NCCL, no flash or memory-efficient attention) and hosted on a mon pre-release.
+# A new torch floor means rebuilding them, uploading a new release, and updating these URLs.
+[tool.uv.sources]
+torch           = { url = "https://github.com/longph3105/mon/releases/download/jetson-wheels-torch2.15/torch-2.15.0-cp314-cp314-linux_aarch64.whl", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" }
+torchvision     = { url = "https://github.com/longph3105/mon/releases/download/jetson-wheels-torch2.15/torchvision-0.29.2-py3-none-linux_aarch64.whl", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" }
 
 [build-system]
 requires        = ["uv_build>=0.13.7,<0.14"]

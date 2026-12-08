@@ -4,6 +4,7 @@
 
 ### Added
 
+- NVIDIA Jetson support (Linux aarch64, JetPack 6, Python 3.14): `uv sync` installs self-built torch 2.15.0 and torchvision 0.29.2 wheels for CUDA 12.6 and sm_87 from the `jetson-wheels-torch2.15` pre-release, and the lock now covers Linux aarch64.
 - `SCE_Weights.SICE`, the default: SCE trained with `SCE_RECIPE` (no weights are released); UHD-LL 18.81 / 0.570 (paper: 18.546 / 0.677).
 - `SelfDACEPP_Weights.SICE_TINY_RETRAIN` and `SICE_SMALL_RETRAIN`: Self-DACE++ retrained with the official recipes to the release snapshots' epochs (LOL-v1 Tiny 17.42, release 17.65; Small 15.13, release 16.55).
 - LOL-Blur (`lol_blur`, `lol_blur_noiseless`): LEDNet's joint low-light and deblurring set, 170 train / 30 test videos of 60 frames (10,200 / 1,800 pairs at 1120×640); `lol_blur` pairs the dark, blurry, noisy frames with the bright sharp targets (LEDNet), `lol_blur_noiseless` the noise-free blurry frames (HVI-CIDNet). The other upstream versions (`low_sharp`, `high_sharp_original`) are kept in the folder.

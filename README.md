@@ -18,7 +18,7 @@ See [CHANGELOG.md](CHANGELOG.md) for current changes, or each release tag for ea
 ## Requirements
 
 - Python ≥ 3.13 (not 3.14.1); PyTorch ≥ 2.15 (installed automatically).
-- Developed on macOS arm64 (MPS); training and GPU tests run on Linux x86_64 (CUDA).
+- Developed on macOS arm64 (MPS); training and GPU tests run on Linux x86_64 (CUDA) and NVIDIA Jetson (Linux aarch64, JetPack 6).
 
 ## Installation
 
@@ -38,6 +38,8 @@ uv add "mon @ git+https://github.com/longph3105/mon@v3.0.1"   # a release
 uv add "mon @ git+https://github.com/longph3105/mon@3.0.2"    # the development branch
 pip install "mon[gui] @ git+https://github.com/longph3105/mon@v3.0.1"
 ```
+
+On a Jetson (Linux aarch64, JetPack 6, Python 3.14), `uv sync` installs self-built torch and torchvision wheels for CUDA 12.6 and sm_87 from the [`jetson-wheels-torch2.15`](https://github.com/longph3105/mon/releases/tag/jetson-wheels-torch2.15) pre-release (`[tool.uv.sources]` in `pyproject.toml`); PyPI's torch needs a CUDA 13 driver and sees no GPU there.
 
 OpenCV ships as `opencv-python-headless`, so `cv2.imshow` does not work on Linux; install the `gui` extra and use matplotlib to display images.
 
