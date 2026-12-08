@@ -19,5 +19,5 @@ Run only one GPU job at a time. Before training, benchmarks, or GPU tests, check
 ## Logs
 
 - Log work in `../../coord/logs/<machine>/YYYY-MM-DD.md` with `Scope: code/mon`, following `../../coord/AGENTS.md` and `../../coord/templates/log.md`.
-- Record version changes in `CHANGELOG.md` and experimental results (metrics, parity numbers) in the wiki (`../../wiki/notes/experiments/`), referencing them in the log entry.
+- Record version changes in `CHANGELOG.md`. Put experimental results (metrics, parity numbers) in the log entry or the run's folder (`../../data/rules/runs.md`); write them up in the wiki or copy them to `../../wiki/raw/experiments/` only when the owner asks (`../../wiki/rules/general.md`, Operations), and offer it instead.
 - Older repo logs live in git history: up to 3.0.0 at `v3.0.0`, 3.0.1 at `v3.0.1`, and 3.0.2 through 2026-11-27 at `9977c1e` (`git show 9977c1e:logs/<machine>/YYYY-MM-DD.md`).
