@@ -16,7 +16,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). These rule
 
 ### GPU
 
-- Run only one GPU job at a time. Before training, benchmarks, GPU tests, or any long run, check that no other job is using the GPU (e.g., `nvidia-smi`); if it is busy, wait or ask the owner.
+- Run only one GPU job at a time. Before training, benchmarks, GPU tests, or any long run, verify that no other job is using the GPU (e.g., `nvidia-smi`); if it is busy, wait or ask the owner.
 
 ### Logs
 
