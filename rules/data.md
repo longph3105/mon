@@ -59,7 +59,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
 - **Pad, do not resize, at inference:** Pad to the stride and crop back. Resizing in and out resamples the output twice and shifts the metrics.
 - **Batching full-size images:** They stack only when they share dimensions; otherwise use crops or `batch_size=1`.
 - **Add a dataset:**
-  1. Place it in `$DATASETS_DIR/<dataset>/` in the normalized layout and add its row to `data/docs/datasets.md` (following `data/rules/download.md`).
+  1. Place it in `$DATASETS_DIR/<dataset>/` in the normalized layout and add its row to `data/docs/datasets.md` ([`data/rules/download.md`](../../../data/rules/download.md), Add a dataset).
   2. Register the class with `@register_dataset("<dataset>", tasks={...})` in its family's `mon.data.zoo` module, with `folder` and `layout` set; record the counts and any overlap with other datasets in its docstring ([`rules/conventions.md`](conventions.md), Data).
   3. Import that module in `src/mon/data/zoo/__init__.py`; otherwise the decorator never runs and the ID is missing from `DATASETS`.
   4. Add tests in `tests/data/zoo/`: synthetic-folder tests, plus `slow` checks on the real data (counts, format, no train/test overlap) that skip when the data is absent (e.g., `tests/data/zoo/test_lol.py`).
