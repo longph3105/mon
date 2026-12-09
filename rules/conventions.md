@@ -51,5 +51,5 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
 
 ## Tests
 
-- Use synthetic data only (NumPy/PyTorch arrays and tiny files in `tmp_path`). Keep sample photos for manual work under `$DATA_DIR` and access them by path.
+- Use synthetic data only (NumPy or PyTorch arrays and tiny files in `tmp_path`). Keep sample photos for manual work under `$DATA_DIR` and access them by path.
 - Run real-data regression tests on the testkit (`mon.data.zoo.testkit`: 100 samples at 256×256 per dataset, one per task family) using the `regression_device` fixture (CUDA without TF32, else CPU); extend the testkit when a new task gets data and models. Mark whole-dataset checks as `full`.
