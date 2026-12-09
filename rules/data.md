@@ -17,7 +17,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). API detail
 
 - **ID:** Each dataset has one ID (e.g., `lol_v1`), used for both its folder (`$DATASETS_DIR/lol_v1/`) and its registry name.
 - **Registry:** `DATASETS` maps IDs to dataset classes; the first lookup imports `mon.data.zoo`, which registers them all. `DATASETS.build("lol_v1", "test")` equals `LOLv1("test")`; `DATASETS.names(tasks=Task.LLE)` lists IDs by task.
-- **Layouts** (one per task family):
+- **Layouts (one per task family):**
   - Paired restoration (low-light, denoising, …): inputs in `<split>/images/`, ground truth in `<split>/targets/`, paired by filename.
   - Multi-exposure (`sice`): one folder of exposures per scene and one target per scene; `FolderDataset.pair_key` maps each input to its target's name.
   - Unpaired test sets (`unpaired_layout`: `<split>/images/` only): grouped under one folder ID, `unpaired_lol/<set>/`, and registered per set (`dicm`, `fusion`, `lime`, `mef`, `npe`, `vv`), because papers report them separately.
@@ -49,17 +49,17 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). API detail
 
 - `pad_to_multiple(x, n)` reflect-pads to a stride multiple and returns the original size; `crop_to(pred, size)` crops back. With `PadToMultiple` in the transform, crop with `meta.orig_size`.
 - `mon predict` pads inputs to the model's `input_multiple`, fits zero-shot models per image, saves outputs clamped to `[0, 1]` with the resolved configuration, and writes to `$RUNS_DIR/predict/<model>/<weights>/<data>/` (`<weights>` is `zero_shot` for a per-image fit; `run_dir=` overrides). `PredictConfig` lists every key.
-- `mon evaluate` pairs predictions with targets by stem and writes `metrics.csv` and `metrics.yaml` to the matching `runs/eval/<model>/<weights>/<data>/` (or into the prediction folder when it lies outside `runs/predict/`; `output_dir=` overrides). `gt_mean=true` adds the GT-mean protocol. Run layout: the workspace's `data/rules/runs.md`.
+- `mon evaluate` pairs predictions with targets by stem and writes `metrics.csv` and `metrics.yaml` to the matching `runs/eval/<model>/<weights>/<data>/` (or into the prediction folder when it lies outside `runs/predict/`; `output_dir=` overrides). `gt_mean=true` adds the GT-mean protocol. Run layout: [`data/rules/runs.md`](../../../data/rules/runs.md).
 
 ## Rules (for agents)
 
 - **Paths:** Never hardcode a data path in code or tests; use the variables above (Paths).
 - **Two-stage transforms:** Apply geometric transforms (crop, flip, resize) to the whole sample so input and target stay aligned; wrap photometric transforms in `ApplyTo(["image"], ...)` so the target is untouched.
 - **Detection crops:** Follow crops with `v2.SanitizeBoundingBoxes()` so labels are dropped along with removed boxes.
-- **Pad, don't resize, at inference:** Pad to the stride and crop back. Resizing in and out resamples the output twice and shifts the metrics.
+- **Pad, do not resize, at inference:** Pad to the stride and crop back. Resizing in and out resamples the output twice and shifts the metrics.
 - **Batching full-size images:** They stack only when they share dimensions; otherwise use crops or `batch_size=1`.
 - **Adding a dataset:**
-  1. Place it in `$DATASETS_DIR/<id>/` in the normalized layout and add its row to `data/docs/datasets.md` (following `data/rules/download.md`).
-  2. Register the class with `@register_dataset("<id>", tasks={...})` in its family's `mon.data.zoo` module, with `folder` and `layout` set; record the counts and any overlap with other datasets in its docstring ([`rules/conventions.md`](conventions.md), Data).
+  1. Place it in `$DATASETS_DIR/<dataset>/` in the normalized layout and add its row to `data/docs/datasets.md` (following `data/rules/download.md`).
+  2. Register the class with `@register_dataset("<dataset>", tasks={...})` in its family's `mon.data.zoo` module, with `folder` and `layout` set; record the counts and any overlap with other datasets in its docstring ([`rules/conventions.md`](conventions.md), Data).
   3. Import that module in `src/mon/data/zoo/__init__.py`; otherwise the decorator never runs and the ID is missing from `DATASETS`.
   4. Add tests in `tests/data/zoo/`: synthetic-folder tests, plus `slow` checks on the real data (counts, format, no train/test overlap) that skip when the data is absent (e.g., `tests/data/zoo/test_lol.py`).
