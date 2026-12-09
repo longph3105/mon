@@ -18,10 +18,10 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
 - **ID:** Each dataset has one ID (e.g., `lol_v1`), used for both its folder (`$DATASETS_DIR/lol_v1/`) and its registry name.
 - **Registry:** `DATASETS` maps IDs to dataset classes; the first lookup imports `mon.data.zoo`, which registers them all. `DATASETS.build("lol_v1", "test")` equals `LOLv1("test")`; `DATASETS.names(tasks=Task.LLE)` lists IDs by task.
 - **Layouts (one per task family):**
-  - Paired restoration (low-light, denoising, …): inputs in `<split>/images/`, ground truth in `<split>/targets/`, paired by filename.
-  - Multi-exposure (`sice`): one folder of exposures per scene and one target per scene; `FolderDataset.pair_key` maps each input to its target's name.
+  - Paired image restoration (low-light, denoising, …): inputs in `<split>/images/`, ground truth in `<split>/targets/`, paired by filename.
+  - Multi-exposure sequences (`sice`): one folder of exposures per scene and one target per scene; `FolderDataset.pair_key` maps each input to its target's name.
   - Unpaired test sets (`unpaired_layout`: `<split>/images/` only): grouped under one folder ID, `unpaired_lol/<set>/`, and registered per set (`dicm`, `fusion`, `lime`, `mef`, `npe`, `vv`), because papers report them separately.
-  - Classification (`cifar10`, `cifar100`, `mnist`, `fashion_mnist`): `<split>/<class>/<index>.png` plus `classes.txt` listing class names in label-ID order; classes subclass `ClassFolderDataset` with `classification_layout(...)`.
+  - Image classification (`cifar10`, `cifar100`, `mnist`, `fashion_mnist`): `<split>/<class>/<index>.png` plus `classes.txt` listing class names in label-ID order; classes subclass `ClassFolderDataset` with `classification_layout(...)`.
   - Other layouts: `layout` built from `Modality(dir, kind)`, where `kind` is `image`, `mask`, `depth`, `yolo`, or `voc`.
 - **Options:** `root=` loads a copy outside `DATASETS_DIR`; `on_missing="skip"` drops samples with a missing file instead of raising.
 
@@ -59,7 +59,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
 - **Pad, do not resize, at inference:** Pad to the stride and crop back. Resizing in and out resamples the output twice and shifts the metrics.
 - **Batching full-size images:** They stack only when they share dimensions; otherwise use crops or `batch_size=1`.
 - **Add a dataset:**
-  1. Place it in `$DATASETS_DIR/<dataset>/` in the normalized layout and add its row to `data/docs/datasets.md` ([`data/rules/download.md`](../../../data/rules/download.md), Add a dataset).
+  1. Place it in `$DATASETS_DIR/<dataset>/` in the standard layout and add its row to `data/docs/datasets.md` ([`data/rules/download.md`](../../../data/rules/download.md), Add a dataset).
   2. Register the class with `@register_dataset("<dataset>", tasks={...})` in its family's `mon.data.zoo` module, with `folder` and `layout` set; record the counts and any overlap with other datasets in its docstring ([`rules/conventions.md`](conventions.md), Data).
   3. Import that module in `src/mon/data/zoo/__init__.py`; otherwise the decorator never runs and the ID is missing from `DATASETS`.
   4. Add tests in `tests/data/zoo/`: synthetic-folder tests, plus `slow` checks on the real data (counts, format, no train/test overlap) that skip when the data is absent (e.g., `tests/data/zoo/test_lol.py`).
