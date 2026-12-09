@@ -36,10 +36,10 @@ __all__ = [
 
 import os
 from collections.abc import Callable
-from pathlib import Path
 from typing import Literal
 
 from mon.core.enums import Split, Task
+from mon.core.path import Path
 from mon.data.dataset import FolderDataset, Modality, register_dataset
 from mon.data.structures import ClassList, Sample
 

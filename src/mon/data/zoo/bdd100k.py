@@ -37,9 +37,8 @@ __all__ = [
     "DET_CLASSES",
 ]
 
-from pathlib import Path
-
 from mon.core.enums import Split, Task
+from mon.core.path import Path
 from mon.data.dataset import FolderDataset, Modality, register_dataset
 from mon.data.structures import ClassList
 from mon.data.zoo.cityscapes import CITYSCAPES_CLASSES

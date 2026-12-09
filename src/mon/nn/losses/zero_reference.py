@@ -66,8 +66,8 @@ class ColorConstancyLoss(_ZeroReferenceLoss):
 
     Examples:
         >>> gray = torch.full((2, 3, 8, 8), 0.5)
-        >>> float(ColorConstancyLoss()(gray))
-        0.0
+        >>> round(float(ColorConstancyLoss()(gray)), 9)  # equal means: the floor, sqrt(SQRT_MIN)
+        1e-06
     """
 
     def forward(self, pred: Tensor) -> Tensor:

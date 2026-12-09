@@ -129,7 +129,8 @@ class FolderDataset(Dataset[Sample]):
             subfolder of one when an archive holds several datasets (``lsrw/huawei``, ``testkit/lle``).
         layout: Split → modality name → ``Modality``. The first modality of each split is the
             primary one: it must be an image kind, and it defines the samples.
-        classes: Class list (required for ``"voc"`` modalities; used by models and metrics).
+        classes: Class list (required for ``"voc"`` modalities; used by models and metrics). A class
+            attribute, or set per instance in ``__init__`` when it is read from the dataset (``lvis``).
 
     Override ``pair_key`` when a secondary modality isn't stored under the primary file's
     relative stem (e.g. one target per folder of inputs), and ``postprocess`` to fix a sample as
@@ -149,7 +150,7 @@ class FolderDataset(Dataset[Sample]):
 
     folder : ClassVar[str] = ""
     layout : ClassVar[Mapping[Split, Mapping[str, Modality]]] = {}
-    classes: ClassVar[ClassList | None] = None
+    classes: ClassList | None = None
 
     def __init__(
         self,
@@ -558,10 +559,10 @@ def register_dataset[C: DatasetClass](name: str, *, tasks: Iterable[Task]) -> Ca
         >>> ds = DATASETS.build("doc_paired", "test", root=root)  # = DocPaired("test", root=root)
         >>> len(ds), sorted(ds[0])
         (1, ['image', 'meta', 'target'])
-        >>> DATASETS.get("doc_pairde")
+        >>> DATASETS.get("doc_paried")
         Traceback (most recent call last):
             ...
-        mon.core.registry.RegistryKeyError: 'doc_pairde' is not registered in 'datasets'; did you mean 'doc_paired'?
+        mon.core.registry.RegistryKeyError: 'doc_paried' is not registered in 'datasets'; did you mean 'doc_paired'?
         >>> _ = DATASETS.remove("doc_paired"); shutil.rmtree(root)
     """
     def decorator(cls: C) -> C:
