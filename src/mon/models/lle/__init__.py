@@ -16,6 +16,7 @@ One module per model family; each is listed in ``mon.models.MODELS`` and importe
 - ``self_dace``: Self-DACE (adaptive adjustment curves, then a DnCNN-style denoiser; two training stages).
 - ``self_dace_pp``: Self-DACE++ (lifting and suppressing curves from disordered modules fused into a loop; Small, Tiny).
 - ``sgz``: SGZ (the Zero-DCE++ network trained with a semantic loss; released weights).
+- ``uec``: UEC (a three-step pixel-wise curve toward a reference image's exposure; trained on exposure pairs).
 - ``zero_dce``: Zero-DCE and Zero-DCE++ (zero-reference curve estimation).
 - ``zero_dce_tiny``: Zero-DCE Tiny (Zero-DCE++'s curves from a CSP network of Ghost modules; from the paper).
 - ``zero_didce``: Zero-DiDCE (an adaptive curve toward a target light level, set by the image mean).

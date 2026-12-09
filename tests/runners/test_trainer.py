@@ -65,8 +65,8 @@ def test_invalid_configs(cfg: dict, match: str):
 
 def test_registry_recipes_resolve():
     trainable = [e.name for e in MODELS.entries() if e.meta.get("train")]
-    assert trainable == ["rf_zero_dce", "sce", "sci", "sci++", "self_dace", "self_dace++", "zero_dce",
-                         "zero_dce++", "zero_dce_tiny", "zero_didce", "zero_ig", "zero_leinr"]
+    assert trainable == ["rf_zero_dce", "sce", "sci", "sci++", "self_dace", "self_dace++", "uec",
+                         "zero_dce", "zero_dce++", "zero_dce_tiny", "zero_didce", "zero_ig", "zero_leinr"]
     for name in trainable:
         for recipe in trainer.recipe_names(name):
             assert isinstance(trainer._recipe(name, recipe or None), TrainRecipe)

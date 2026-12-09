@@ -194,3 +194,31 @@ def test_weights_meta_picks_the_official_output(images: StdPath, tmp_path: StdPa
     with torch.no_grad():
         expected = ruas_upe(x)["enhanced"].clamp(0, 1)
     assert ((read_image(run / "a.png").float()[None] / 255) - expected).abs().max() <= 1 / 255 + 1e-6
+
+
+# --- Reference images (UEC) ---
+
+def test_reference_is_passed_to_models_that_need_one(images: StdPath, tmp_path: StdPath):
+    ref = _images(tmp_path / "ref", {"r.png": (40, 40)}) / "r.png"
+    run = predict(_cfg(images, tmp_path, model="uec", weights=None, reference=str(ref)))
+    torch.manual_seed(0)  # same seed as the run: same random init
+    model = load("uec", weights=None)
+    x = read_image(images / "a.png").float()[None] / 255
+    r = read_image(ref).float()[None] / 255
+    with torch.no_grad():
+        expected = model(x, r)["enhanced"].clamp(0, 1)
+    got = read_image(run / "a.png").float()[None] / 255
+    assert (got - expected).abs().max() <= 1 / 255 + 1e-6
+    assert yaml.safe_load((run / "config.yaml").read_text())["reference"] == str(ref)
+
+
+def test_reference_is_required_and_only_for_models_that_take_one(images: StdPath, tmp_path: StdPath):
+    with pytest.raises(ValueError, match="needs a reference"):
+        predict(_cfg(images, tmp_path, model="uec", weights=None))
+    with pytest.raises(FileNotFoundError, match="reference image not found"):
+        predict(_cfg(images, tmp_path, model="uec", weights=None, reference=str(tmp_path / "missing.png")))
+    with pytest.raises(ValueError, match="only for models"):
+        predict(_cfg(images, tmp_path, model="zero_dce", weights=None, reference=str(images / "a.png")))
+    ref = str(images / "a.png")
+    with pytest.raises(ValueError, match="tile"):
+        predict(_cfg(images, tmp_path, model="uec", weights=None, reference=ref, tile=16))

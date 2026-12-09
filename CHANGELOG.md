@@ -4,6 +4,9 @@
 
 ### Added
 
+- UEC (`uec`): unsupervised exposure correction toward a reference image's exposure, with the three released weights (`msec`, the default; `radiometry`; `tv_msec`, the paper commit's), matching the official code. Recipes `released` (no TV loss, native size) and `paper` (TV loss, 448×448) train on `msec_pairs`. MSEC test at 256×256: PSNR 18.82 (`tv_msec` 19.30; paper 18.756); a retrain gives 18.33–18.58 (not reproduced).
+- `msec_pairs`: MSEC training pairs as UEC draws them, two exposures of one scene plus a darker and a brighter exposure of another.
+- `mon predict reference=<image>`: the reference image for models that need one (`needs_reference`); the default comes from the weights' `meta["reference"]`.
 - NVIDIA Jetson support (Linux aarch64, JetPack 6, Python 3.14): `uv sync` installs self-built torch 2.15.0 and torchvision 0.29.2 wheels for CUDA 12.6 and sm_87 from the `jetson-wheels-torch2.15` pre-release, and the lock now covers Linux aarch64.
 - `SCE_Weights.SICE`, the default: SCE trained with `SCE_RECIPE` (no weights are released); UHD-LL 18.81 / 0.570 (paper: 18.546 / 0.677).
 - `SelfDACEPP_Weights.SICE_TINY_RETRAIN` and `SICE_SMALL_RETRAIN`: Self-DACE++ retrained with the official recipes to the release snapshots' epochs (LOL-v1 Tiny 17.42, release 17.65; Small 15.13, release 16.55).

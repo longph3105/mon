@@ -5,7 +5,8 @@ image), runs it on a folder, a file, a list of files, or a registered dataset sp
 each output, clamped to ``[0, 1]``, under the run directory, mirroring the input tree
 (``meta.stem``). Inputs are padded to the model's ``input_multiple`` and outputs cropped back:
 never resized. The run directory also gets ``config.yaml`` (resolved, with the seed used) and
-``timing.yaml``.
+``timing.yaml``. A model that corrects toward a reference image (``needs_reference``, e.g. UEC) gets one
+fixed reference for every input: ``reference``, else its weights' ``meta["reference"]``.
 
 Default run directory: ``runs_dir() / "predict" / <model> / <weights> / <data>``, where ``<weights>`` is the
 weights name or file stem (``zero_shot`` for a zero-shot fit) and ``<data>`` is the folder name, the file stem,
@@ -37,13 +38,13 @@ from mon.core.config import save_config
 from mon.core.console import get_logger, progress_bar
 from mon.core.enums import Task
 from mon.core.fileio import save_yaml
-from mon.core.path import Path, runs_dir
+from mon.core.path import Path, datasets_dir, runs_dir
 from mon.core.registry import Entry
 from mon.core.runtime import seed_everything, select_device
 from mon.core.timing import Profiler
 from mon.core.weights import resolve_weights
 from mon.data.dataset import DATASETS, ImageFolder
-from mon.data.io import write_image
+from mon.data.io import read_image, write_image
 from mon.data.loader import create_dataloader
 from mon.data.structures import Sample
 from mon.data.transforms import PaddingMode, crop_to, pad_to_multiple
@@ -85,6 +86,8 @@ class PredictConfig:
         output_key: Output to save; ``None``: the weights' ``meta["output_key"]`` if set (the
             official output for that checkpoint, e.g. RUAS ``upe``), else the first of
             ``DEFAULT_OUTPUT_KEYS`` present.
+        reference: Reference image for models with ``needs_reference`` (UEC): a path, absolute or relative to
+            ``datasets_dir()``. ``None``: the weights' ``meta["reference"]``. Saved resolved in ``config.yaml``.
         save_extra: Also save the other image-shaped outputs (1 or 3 channels) as
             ``<stem>_<key><ext>``.
         ext: Output image format: ``".png"`` (8-bit), ``".jpg"``, ...
@@ -109,6 +112,7 @@ class PredictConfig:
     tile        : int | None = None
     tile_overlap: int = 64
     output_key  : str | None = None
+    reference   : str | None = None
     save_extra  : bool = False
     ext         : str = ".png"
     run_dir     : str | None = None
@@ -187,7 +191,8 @@ def _input_multiple(cfg: PredictConfig, entry: Entry[Any]) -> int:
 
 
 def _forward_fn(cfg: PredictConfig, entry: Entry[Any], zero_shot: bool, seed: int,
-                device: torch.device, multiple: int) -> Callable[[Tensor], Tensor | Mapping[str, Tensor]]:
+                device: torch.device, multiple: int,
+                reference: Path | None = None) -> Callable[[Tensor], Tensor | Mapping[str, Tensor]]:
     """``x -> outputs`` for a padded ``[B, C, H, W]`` batch on ``device``."""
     if zero_shot:
         target = entry.meta.get("fit")
@@ -205,12 +210,36 @@ def _forward_fn(cfg: PredictConfig, entry: Entry[Any], zero_shot: bool, seed: in
     if cfg.fit_args:
         logger.warning("fit_args ignored: %s runs its weights (zero_shot=false)", cfg.model)
     model = load(cfg.model, cfg.weights, device=device, **cfg.model_args)
+    if reference is not None:
+        if cfg.tile is not None:
+            raise ValueError("tile is not supported with a reference: the correction depends on the whole image")
+        ref = read_image(reference, "rgb").to(device).float().div(255)[None]
+        return lambda x: model(x, ref)
     if cfg.tile is None:
         return cast(Callable[[Tensor], Tensor | Mapping[str, Tensor]], model)
     if cfg.tile % multiple:
         raise ValueError(f"tile={cfg.tile} must be a multiple of the pad multiple {multiple}")
     tile, overlap = cfg.tile, cfg.tile_overlap
     return lambda x: tiled_forward(model, x, tile=tile, overlap=overlap)
+
+
+def _reference_path(cfg: PredictConfig, entry: Entry[Any], zero_shot: bool) -> Path | None:
+    """The reference image for a ``needs_reference`` model: ``cfg.reference``, else the weights' ``meta``."""
+    if not getattr(entry.obj, "needs_reference", False):
+        if cfg.reference is not None:
+            raise ValueError(f"reference is only for models that correct toward a reference; {cfg.model!r} doesn't")
+        return None
+    if zero_shot:
+        raise ValueError(f"{cfg.model!r} needs a reference image; zero-shot fitting doesn't take one")
+    spec  = resolve_weights(cfg.weights, entry.obj.weights_enum) if cfg.weights is not None else None
+    value = cfg.reference if cfg.reference is not None else (spec.meta.get("reference") if spec else None)
+    if value is None:
+        raise ValueError(f"{cfg.model!r} needs a reference image: set reference=<image path>")
+    path = Path(str(value)).expanduser()
+    path = path if path.is_absolute() else datasets_dir() / path
+    if not path.is_file():
+        raise FileNotFoundError(f"reference image not found: {path}")
+    return path
 
 
 def _weights_output_key(cfg: PredictConfig, entry: Entry[Any], zero_shot: bool) -> str | None:
@@ -270,12 +299,14 @@ def predict(cfg: PredictConfig | DictConfig | Mapping[str, Any]) -> Path:
     dataset, label = _build_inputs(config)
     run_dir = _resolve_run_dir(config, label, zero_shot)
     _check_run_dir(run_dir, config.exist_ok)
-    multiple = _input_multiple(config, entry)
-    forward  = _forward_fn(config, entry, zero_shot, seed, device, multiple)
+    multiple  = _input_multiple(config, entry)
+    reference = _reference_path(config, entry, zero_shot)
+    forward   = _forward_fn(config, entry, zero_shot, seed, device, multiple, reference)
     wanted   = config.output_key or _weights_output_key(config, entry, zero_shot)
 
     run_dir.mkdir(parents=True, exist_ok=True)
-    save_config(replace(config, seed=seed, zero_shot=zero_shot, run_dir=str(run_dir)), run_dir / "config.yaml")
+    save_config(replace(config, seed=seed, zero_shot=zero_shot, run_dir=str(run_dir),
+                        reference=None if reference is None else str(reference)), run_dir / "config.yaml")
     mode = "fitting per image" if zero_shot else f"weights={config.weights!r}"
     count = len(cast(Sized, dataset))
     logger.info("Predicting %d images with %s (%s) on %s -> %s", count, config.model, mode, device, run_dir)

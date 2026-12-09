@@ -10,7 +10,7 @@ Examples:
     >>> from mon.core.enums import Task
     >>> MODELS.names(tasks=Task.LLE)  # doctest: +NORMALIZE_WHITESPACE
     ['clode', 'colie', 'dccnet', 'flol', 'hvi_cidnet', 'pairlie', 'retinexnet', 'rf_zero_dce', 'ruas', 'sce', 'sci',
-     'sci++', 'self_dace', 'self_dace++', 'sgz', 'zero_dce', 'zero_dce++',
+     'sci++', 'self_dace', 'self_dace++', 'sgz', 'uec', 'zero_dce', 'zero_dce++',
      'zero_dce_tiny', 'zero_didce', 'zero_ig', 'zero_leinr']
     >>> load("mertens")  # no parameters: nothing to load
     Mertens(contrast=1.0, saturation=1.0, exposure=1.0, sigma=0.2, levels=None)
@@ -78,6 +78,8 @@ MODELS.add_lazy("self_dace++", "mon.models.lle.self_dace_pp:SelfDACEPP", tasks={
                 train={"small": "mon.models.lle.self_dace_pp:SELF_DACE_PP_SMALL_RECIPE",
                        "tiny" : "mon.models.lle.self_dace_pp:SELF_DACE_PP_TINY_RECIPE"})
 MODELS.add_lazy("sgz"       , "mon.models.lle.sgz:SGZ"           , tasks={Task.LLE}, arch="sgz")
+MODELS.add_lazy("uec"       , "mon.models.lle.uec:UEC"           , tasks={Task.LLE}, arch="uec",
+                train={"released": "mon.models.lle.uec:UEC_RECIPE", "paper": "mon.models.lle.uec:UEC_PAPER_RECIPE"})
 MODELS.add_lazy("zero_dce"  , "mon.models.lle.zero_dce:ZeroDCE"  , tasks={Task.LLE}, arch="zero_dce",
                 train="mon.models.lle.zero_dce:ZERO_DCE_RECIPE")
 MODELS.add_lazy("zero_dce++", "mon.models.lle.zero_dce:ZeroDCEPP", tasks={Task.LLE}, arch="zero_dce",
