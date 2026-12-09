@@ -22,4 +22,4 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). These rule
 
 - Log work in `coord/logs/<machine>/YYYY-MM-DD.md` with `Scope: code/mon`, following [`coord/AGENTS.md`](../../../coord/AGENTS.md).
 - Record version changes in `CHANGELOG.md`. Put experimental results (metrics, parity numbers) in the log entry or the run's folder ([`data/rules/runs.md`](../../../data/rules/runs.md)); write them up in the wiki or copy them to `wiki/raw/experiments/` only when the owner asks ([`wiki/rules/general.md`](../../../wiki/rules/general.md), Operations), and offer it instead.
-- Older logs (through 2026-11-27) live only in git history: up to 3.0.0 at `v3.0.0`, 3.0.1 at `v3.0.1`, and 3.0.2 through 2026-11-27 at `9977c1e` (`git show 9977c1e:logs/<machine>/YYYY-MM-DD.md`).
+- Older logs (through 2026-11-26) live only in git history: up to 3.0.0 at `v3.0.0`, 3.0.1 at `v3.0.1`, and 3.0.2 through 2026-11-26 at `9977c1e` (`git show 9977c1e:logs/<machine>/YYYY-MM-DD.md`).
