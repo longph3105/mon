@@ -1,6 +1,6 @@
 # Efficiency
 
-Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in addition to [`rules/general.md`](general.md). This file covers how `mon benchmark` measures a model's cost. Results live in the wiki (`wiki/notes/experiments/`, e.g., `curve_lle_rtx_3090`, `curve_lle_agx_orin`), raw files in `$RUNS_DIR/benchmark/` (layout and archives: [`data/rules/runs.md`](../../../data/rules/runs.md)). The planned multi-model suite runner is in [`docs/benchmark.md`](../docs/benchmark.md).
+Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in addition to [`rules/general.md`](general.md). This file covers how `mon benchmark` measures a model's cost. Results live in the wiki (`wiki/notes/experiments/`, e.g., `curve_lle_rtx_3090`, `curve_lle_agx_orin`), raw files in `$RUNS_DIR/benchmark/` ([`data/rules/runs.md`](../../../data/rules/runs.md), Layout). The planned multi-model suite runner is in [`docs/benchmark.md`](../docs/benchmark.md).
 
 ## Measurements
 
@@ -30,7 +30,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
 ## Rules (for agents)
 
 - Check `nvidia-smi` first and run one GPU job at a time ([`rules/general.md`](general.md), GPU).
-- Write results to `$RUNS_DIR/benchmark/<device>/<model>/<variant>_YYYY-MM-DD.yaml` ([`data/rules/runs.md`](../../../data/rules/runs.md), Benchmark), and extract the device's archive before a run ([`data/rules/runs.md`](../../../data/rules/runs.md)).
-- The result records only the configuration and device name, so log the rest of what affects timing in the run's `coord/` entry: driver, CUDA, PyTorch, and `mon` commit. Name non-default settings in `<variant>` (e.g., `s12_fp32`; stock: `default_fp32`).
+- Write results to `$RUNS_DIR/benchmark/<device>/<model>/<variant>_YYYY-MM-DD.yaml` ([`data/rules/runs.md`](../../../data/rules/runs.md), Benchmark), and extract the device's archive before a run ([`data/rules/runs.md`](../../../data/rules/runs.md), Run folders).
+- The result records only the configuration and device name, so log the rest of what affects timing in the run's `coord/` entry: driver, CUDA, PyTorch, and `mon` commit. Name non-default settings in `<variant>` (e.g., `s12_fp32`; defaults use `default_fp32`).
 - Compare latencies only within one device and one settings set; below 512², compare only across repeated runs.
-- Report results in the wiki ([`rules/general.md`](general.md), Logs), not in `docs/` or `rules/`.
+- Put results in the log entry or the run's folder, and in the wiki only when the owner asks ([`rules/general.md`](general.md), Logs); never in `docs/` or `rules/`.

@@ -49,7 +49,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
 
 - `pad_to_multiple(x, n)` reflect-pads to a stride multiple and returns the original size; `crop_to(pred, size)` crops back. With `PadToMultiple` in the transform, crop with `meta.orig_size`.
 - `mon predict` pads inputs to the model's `input_multiple`, fits zero-shot models per image, saves outputs clamped to `[0, 1]` with the resolved configuration, and writes to `$RUNS_DIR/predict/<model>/<weights>/<data>/` (`<weights>` is `zero_shot` for a per-image fit; `run_dir=` overrides). `PredictConfig` lists every key.
-- `mon evaluate` pairs predictions with targets by stem and writes `metrics.csv` and `metrics.yaml` to the matching `runs/eval/<model>/<weights>/<data>/` (or into the prediction folder when it lies outside `runs/predict/`; `output_dir=` overrides). `gt_mean=true` adds the GT-mean protocol. Run layout: [`data/rules/runs.md`](../../../data/rules/runs.md).
+- `mon evaluate` pairs predictions with targets by stem and writes `metrics.csv` and `metrics.yaml` to the matching `runs/eval/<model>/<weights>/<data>/` (or into the prediction folder when it lies outside `runs/predict/`; `output_dir=` overrides). `gt_mean=true` adds the GT-mean protocol. Run folders follow the run layout ([`data/rules/runs.md`](../../../data/rules/runs.md), Layout).
 
 ## Rules (for agents)
 

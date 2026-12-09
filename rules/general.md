@@ -7,7 +7,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). These rule
 ### Docs, rules, and layout
 
 - `rules/` holds one file per topic: facts first, then `Rules (for agents)`. `docs/` holds only plans ([`docs/benchmark.md`](../docs/benchmark.md)), never instructions; when a plan is built, its facts and rules move to `rules/`. `AGENTS.md` holds only the Layout table and Routing. Never put rules in `docs/`.
-- Results and observations go to the wiki (Logs, below), usage to `README.md`, and each package's overview to its docstring (`help(mon.data)`); tutorials do not belong anywhere in `docs/` or `rules/`. Link to a doc or rule rather than restating it.
+- Results and observations go to the log entry or the run's folder, and to the wiki only when the owner asks (Logs, below); usage to `README.md`, and each package's overview to its docstring (`help(mon.data)`); tutorials do not belong anywhere in `docs/` or `rules/`. Link to a doc or rule rather than restating it.
 - When you add a package or module, folder, top-level file, or capability not covered by an existing `Purpose` (e.g., a new model kind or metric family), add its row to the Layout table in `AGENTS.md` in the same commit; if a `Purpose` goes stale, tell the owner. Describe what a file or folder is for, not everything it contains.
 
 ### Weights and outputs
