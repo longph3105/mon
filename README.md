@@ -13,7 +13,7 @@ A Python + PyTorch library for computer-vision research, named after my cat, Mon
 | 3.0.0   | [`v3.0.0`](https://github.com/longph3105/mon/tree/v3.0.0) tag            | First 3.0 release (2026-11-22)  |
 | 2.15.0  | [`2.15.0`](https://github.com/longph3105/mon/tree/2.15.0) branch         | Previous version (2.x monorepo) |
 
-See [CHANGELOG.md](CHANGELOG.md) for current changes, or each release tag for earlier changelogs ([3.0.1](https://github.com/longph3105/mon/blob/v3.0.1/CHANGELOG.md), [3.0.0](https://github.com/longph3105/mon/blob/v3.0.0/CHANGELOG.md)).
+Current changes are in [CHANGELOG.md](CHANGELOG.md), and earlier changelogs in each release tag ([3.0.1](https://github.com/longph3105/mon/blob/v3.0.1/CHANGELOG.md), [3.0.0](https://github.com/longph3105/mon/blob/v3.0.0/CHANGELOG.md)).
 
 ## Requirements
 
@@ -51,7 +51,7 @@ Weights load from `$ZOO_DIR`, datasets from `$DATASETS_DIR`, and run outputs go 
 export DATA_DIR=/path/to/data       # or set ZOO_DIR / DATASETS_DIR / RUNS_DIR
 ```
 
-Set these where every process can read them, not only in interactive shells: macOS `~/.zshenv` (zsh) or `~/.bash_profile` (bash); Linux `~/.profile` or `~/.bashrc`; containers via `docker run -e DATA_DIR=/data …`; or per project in a git-ignored `.env` loaded with `uv run --env-file .env …`.
+Set these where every process can read them, not only in interactive shells: macOS `~/.zshenv` (zsh) or `~/.bash_profile` (bash); Linux `~/.profile` or `~/.bashrc`; containers through `docker run -e DATA_DIR=/data …`; or per project in a git-ignored `.env` loaded with `uv run --env-file .env …`.
 
 Verify the resolved paths `mon` will use (exits `1` if anything is unset or missing):
 
@@ -81,7 +81,7 @@ model = mon.models.load("zero_dce", device="auto")  # weights="default" → rele
 enhanced = model(image)["enhanced"]                 # image: [B, 3, H, W] float in [0, 1]
 ```
 
-CLI (OmegaConf dotlist arguments; each run saves its resolved configuration in its run directory under `$RUNS_DIR`):
+CLI (OmegaConf dotlist arguments; each run saves its resolved configuration in its run folder under `$RUNS_DIR`):
 
 ```shell
 uv run mon train model=zero_dce device=cuda:0
@@ -92,7 +92,7 @@ uv run mon benchmark model=zero_dce data=testkit_efficiency output=zero_dce.yaml
 uv run mon benchmark model=colie data=testkit_efficiency  # zero-shot: times the per-image fit
 ```
 
-See [rules/data.md](rules/data.md) for datasets, transforms, and loaders, and [rules/efficiency.md](rules/efficiency.md) for how `mon benchmark` measures cost.
+Datasets, transforms, and loaders are described in [rules/data.md](rules/data.md), and how `mon benchmark` measures cost in [rules/efficiency.md](rules/efficiency.md).
 
 ## Citation
 

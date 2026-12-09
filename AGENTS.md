@@ -31,6 +31,6 @@ AI agents working in `code/mon/` follow the workspace [`AGENTS.md`](../../AGENTS
 Read [`rules/general.md`](rules/general.md) before any task, for Docs, rules, and layout; Weights and outputs; GPU; and Logs. Each `rules/` file gives facts first, then `Rules (for agents)`, when it has both. Then read the files listed for the task:
 
 - **Edit `src/` or `tests/`:** [`rules/conventions.md`](rules/conventions.md), for General; Data; Models, losses, and weights; Metrics; Training and runners; and Tests.
-- **Work on datasets, transforms, loaders, predict, or evaluate:** [`rules/data.md`](rules/data.md), for Paths, Datasets (IDs and layouts), Samples, Transforms, Loaders, Inference, and adding a dataset.
-- **Measure a model's cost (benchmarks):** [`rules/efficiency.md`](rules/efficiency.md), for Measurements, Known effects, and running benchmarks.
+- **Work on datasets, transforms, loaders, predict, or evaluate:** [`rules/data.md`](rules/data.md), for Paths, Datasets (IDs and layouts), Samples, Transforms, Loaders, Inference, and Add a dataset.
+- **Measure a model's cost (benchmarks):** [`rules/efficiency.md`](rules/efficiency.md), for Measurements, Known effects, and Rules (for agents).
 - **Plan the suite runner (not built yet):** [`docs/benchmark.md`](docs/benchmark.md), for the plan draft.

@@ -4,8 +4,8 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
 
 ## General
 
-- Follow [PEP 8](https://peps.python.org/pep-0008/), with two exceptions: allow lines up to 120 characters, and preserve the owner's vertical alignment of `=` and `:`. Format wrapped brackets with a hanging indent, one item per line, and a trailing comma.
-- `uv run ruff check` must pass (rules in `pyproject.toml`). Never run a formatter or import sorter (`ruff format`, `I`), as they undo the aligned `=` and `:`.
+- Follow [PEP 8](https://peps.python.org/pep-0008/), with two exceptions: allow lines up to 120 characters, and preserve the owner's vertical alignment of `=` and `:`. Format wrapped brackets with a hanging indent, one item per line, and a trailing comma. Never run a formatter or import sorter (`ruff format`, `I`), as they undo the aligned `=` and `:`.
+- `uv run ruff check` must pass (rules in `pyproject.toml`).
 - Use Google-style docstrings. Give every module a one-line docstring, plus a `References:` section (paper or source links) when ported or adapted. Strip `mon_old`'s shebang and `# -*- coding: utf-8 -*-` lines.
 - Place `__all__` at the top of every public module. Package namespaces re-export submodules lazily: add any new public name to the package's `_EXPORTS`, `__all__`, and docstring table (`tests/test_namespaces.py` checks these and the import layering in `ALLOWED_IMPORTS`). Inside `mon`, always import from submodules (`from mon.core.path import Path`), never from a package namespace. Top-level `mon` exposes only subpackages.
 - Separate sections in large modules with `# --- Section Name ---`.
