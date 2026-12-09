@@ -1,26 +1,28 @@
-# AGENTS.md - mon
+# code/mon/AGENTS.md
 
-AI agents working in this repo follow the workspace `AGENTS.md` (`../../AGENTS.md`) and the `rules/` files below; all repo rules live in `rules/`, not here.
+AI agents working in `code/mon/` follow the workspace [`AGENTS.md`](../../AGENTS.md) and the `rules/` files below; all `code/mon/` rules live in `rules/`, not here.
 
 ## Layout
 
-| Path             | Purpose                                      |
-| ---------------- | -------------------------------------------- |
-| `docs/`          | Plans not yet built (Routing, below)         |
-| `rules/`         | Facts and rules per topic (Routing, below)   |
-| `src/mon/`       | The `mon` package                            |
-| `├ core/`        | Shared infrastructure                        |
-| `├ data/`        | Datasets, loaders, and transforms            |
-| `├ metrics/`     | Image-quality metrics                        |
-| `├ nn/`          | Losses and model helpers                     |
-| `├ models/`      | Models by task                               |
-| `└ runners/`     | Train, predict, evaluate, benchmark, and CLI |
-| `tests/`         | Tests, mirroring `src/mon/`                  |
-| `tools/`         | Scripts built on top of `mon`                |
-| `pyproject.toml` | Package metadata and tool settings           |
-| `uv.lock`        | Locked dependencies                          |
-| `CHANGELOG.md`   | User-facing changes                          |
-| `README.md`      | Installation and usage                       |
+| Path             | Purpose                                                         |
+| ---------------- | --------------------------------------------------------------- |
+| `docs/`          | Plans not yet built (Routing, below)                            |
+| `rules/`         | Facts and rules for agents, one file per topic (Routing, below) |
+| `src/mon/`       | The `mon` package                                               |
+| `├ core/`        | Shared infrastructure                                           |
+| `├ data/`        | Datasets, loaders, and transforms                               |
+| `├ metrics/`     | Image-quality metrics                                           |
+| `├ nn/`          | Losses and model helpers                                        |
+| `├ models/`      | Models by task                                                  |
+| `└ runners/`     | Train, predict, evaluate, benchmark, and CLI                    |
+| `tests/`         | Tests, mirroring `src/mon/`                                     |
+| `tools/`         | Scripts built on top of `mon`                                   |
+| `pyproject.toml` | Package metadata and tool settings                              |
+| `uv.lock`        | Locked dependencies                                             |
+| `CHANGELOG.md`   | User-facing changes                                             |
+| `README.md`      | Installation and usage                                          |
+| `AGENTS.md`      | Layout and routing                                              |
+| `CLAUDE.md`      | Imports `AGENTS.md` only                                        |
 
 ## Routing
 

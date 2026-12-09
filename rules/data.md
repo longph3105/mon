@@ -1,6 +1,6 @@
 # Data
 
-Part of mon's rules (see [`AGENTS.md`](../AGENTS.md), Routing): facts first, then `Rules (for agents)`. API details live in the docstrings (`help(mon.data)`); dataset IDs and layouts live in the workspace's `data/rules/datasets.md`, and the catalog in `data/docs/datasets.md`.
+Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing): facts first, then `Rules (for agents)`. API details live in the docstrings (`help(mon.data)`); dataset IDs and layouts live in the workspace's `data/rules/datasets.md`, and the catalog in `data/docs/datasets.md`.
 
 ## Paths
 

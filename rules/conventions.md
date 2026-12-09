@@ -1,6 +1,6 @@
 # Conventions
 
-Part of mon's rules (see [`AGENTS.md`](../AGENTS.md), Routing). Code conventions for `src/mon/` and `tests/`; every bullet is a rule.
+Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). Code conventions for `src/mon/` and `tests/`; every bullet is a rule.
 
 ## General
 
