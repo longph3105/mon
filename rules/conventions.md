@@ -26,7 +26,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
   Register each dataset with `register_dataset` under the same ID in its family's `mon.data.zoo` module (named after a dataset ID, e.g., `lol` for `lol_v1`/`lol_v2_real`; never by task, since tasks are tags) and import that module in `zoo/__init__.py`. Record known train/test overlaps in the dataset docstring.
 - Build loaders with `create_dataloader` (seeded). Use `mon.data.io` (OpenCV) for image and video I/O, never `torchvision.io` codecs. Convert `uint16` tensors with `.float()` or `v2.ToDtype` before arithmetic.
 - Samples are dicts of `tv_tensors`. Wrap every image-like value (`Image`, `Mask`, or `Video`), because `v2` treats only the first plain tensor as an image. Use `Mask` for class-ID maps and `Image` for continuous maps (depth, targets); restore wrapper types after arithmetic with `tv_tensors.wrap`.
-- Run `torchvision.transforms.v2` transforms in two stages: geometric transforms on the whole sample, then photometric transforms only on inputs via `ApplyTo` (since `v2` photometric ops modify every `Image` in the sample). Follow crops with `SanitizeBoundingBoxes`.
+- Run `torchvision.transforms.v2` transforms in two stages: geometric transforms on the whole sample, then photometric transforms only on inputs via `ApplyTo` (since `v2` photometric ops change every `Image` in the sample). Follow crops with `SanitizeBoundingBoxes`.
 - Handle stride multiples by resizing during training (`ResizeToMultiple`), and by padding (`PadToMultiple`, `pad_to_multiple`) and cropping back (`crop_to(pred, meta.orig_size)`) during inference. Never resize an output back for evaluation.
 
 ## Models, losses, and weights
