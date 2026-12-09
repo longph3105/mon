@@ -26,7 +26,7 @@ AI agents working in `code/mon/` follow the workspace [`AGENTS.md`](../../AGENTS
 
 ## Routing
 
-Read `rules/general.md` before any task, then the files listed for the task.
+Read `rules/general.md` before any task, then the files listed for the task. Each `rules/` file gives facts first, then `Rules (for agents)`, when it has both.
 
 - **Any task:** [`rules/general.md`](rules/general.md), for docs, rules, and layout; weights; GPU; and Logs.
 - **Any change to `src/` or `tests/`:** [`rules/conventions.md`](rules/conventions.md), for the code, data, model, metric, runner, and test conventions.

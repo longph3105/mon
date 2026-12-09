@@ -1,6 +1,6 @@
 # Data
 
-Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing): facts first, then `Rules (for agents)`. API details live in the docstrings (`help(mon.data)`); dataset IDs and layouts live in the workspace's `data/rules/datasets.md`, and the catalog in `data/docs/datasets.md`.
+Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). API details live in the docstrings (`help(mon.data)`); dataset IDs and layouts live in the workspace's `data/rules/datasets.md`, and the catalog in `data/docs/datasets.md`.
 
 ## Paths
 
@@ -30,7 +30,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing): facts firs
 - A sample is a plain dict: `{"image", "target", "meta"}` for paired sets, `{"image", "label", "meta"}` for classification.
 - Image-like values are `torchvision.tv_tensors` (`Image`, `Mask`), kept as stored on disk: 8-bit files load as `uint8`, 16-bit as `uint16`, and nothing is scaled.
 - `meta` is a `SampleMeta`: index, stem, split, source paths, and `orig_size` (the size before transforms).
-- Classification: `label` is a scalar `int64`; `meta.stem` is `"<class>/<index>"` (`<index>`: position in the upstream split). MNIST and Fashion-MNIST load as 1-channel grayscale (`image_mode = "gray"`), CIFAR as RGB. CIFAR-100 contains 26 groups of byte-identical images, some with conflicting labels (see `mon.data.zoo.cifar`).
+- Classification: `label` is a scalar `int64`; `meta.stem` is `"<class>/<index>"` (`<index>`: position in the upstream split). MNIST and Fashion-MNIST load as 1-channel grayscale (`image_mode = "gray"`), CIFAR as RGB. CIFAR-100 contains 26 groups of byte-identical images, some with conflicting labels (`mon.data.zoo.cifar`).
 
 ## Transforms
 
@@ -62,4 +62,4 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing): facts firs
   1. Place it in `$DATASETS_DIR/<id>/` in the normalized layout and add its row to `data/docs/datasets.md` (following `data/rules/download.md`).
   2. Register the class with `@register_dataset("<id>", tasks={...})` in its family's `mon.data.zoo` module, with `folder` and `layout` set; record the counts and any overlap with other datasets in its docstring ([`rules/conventions.md`](conventions.md), Data).
   3. Import that module in `src/mon/data/zoo/__init__.py`; otherwise the decorator never runs and the ID is missing from `DATASETS`.
-  4. Add tests in `tests/data/zoo/`: synthetic-folder tests, plus `slow` checks on the real data (counts, format, no train/test overlap) that skip when the data is absent (see `tests/data/zoo/test_lol.py`).
+  4. Add tests in `tests/data/zoo/`: synthetic-folder tests, plus `slow` checks on the real data (counts, format, no train/test overlap) that skip when the data is absent (e.g., `tests/data/zoo/test_lol.py`).
