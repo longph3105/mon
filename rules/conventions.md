@@ -1,6 +1,6 @@
 # Conventions
 
-Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). Code conventions for `src/mon/` and `tests/`; every bullet is a rule.
+Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in addition to [`rules/general.md`](general.md). Code conventions for `src/mon/` and `tests/`; every bullet is a rule.
 
 ## General
 
@@ -33,11 +33,11 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). Code conve
 
 - Models are plain `nn.Module` subclasses that take and return tensors (`forward(image) -> Tensor` or a small dict). Do not use `TensorDict`, `in_keys`/`out_keys`, or `__call__` overrides, and keep constructor arguments strictly architectural. Put one family per `mon/models/<task>/<family>.py` (weights enums, models, and paper loss).
 - Register each model with one `MODELS.add_lazy(name, "module:Class", tasks=..., arch=...)` entry in `mon/models/registry.py`, never a decorator (`tests/models/test_registry.py` validates the index).
-- Define weights as a `WeightsEnum` of `Weights("<task>/<model>/<file>.pt")` under `zoo_dir()` (naming in `data/rules/zoo.md`) with `sha256`. Set `url` only when the zoo file is byte-for-byte identical to the released file (downloads are verified against `sha256`). Converted files (unwrapped, merged, or pruned) omit `url` and record `source` plus the full `source_sha256` in `meta`; unreleased files (the owner's training) record only `source`. Set `weights_enum: ClassVar[type[WeightsEnum]]` on the model class and load via `mon.models.load(name, weights=...)` and `resolve_weights(spec, Enum)`. Raise on missing weight files; never skip silently.
+- Define weights as a `WeightsEnum` of `Weights("<task>/<model>/<file>.pt")` under `zoo_dir()` (naming: [`data/rules/zoo.md`](../../../data/rules/zoo.md), Rules) with `sha256`. Set `url` only when the zoo file is byte-for-byte identical to the released file (downloads are verified against `sha256`). Converted files (unwrapped, merged, or pruned) omit `url` and record `source` plus the full `source_sha256` in `meta`; unreleased files (the owner's training) record only `source`. Set `weights_enum: ClassVar[type[WeightsEnum]]` on the model class and load via `mon.models.load(name, weights=...)` and `resolve_weights(spec, Enum)`. Raise on missing weight files; never skip silently.
 - Handle large images with `mon.nn.tiling.tiled_forward`, never a per-model `forward_patch`. Declare stride requirements via `input_multiple: ClassVar[int]`.
 - Implement classical methods as parameter-free modules. Take an explicit image axis (`[B, N, C, H, W]`) for multi-image inputs. Register zero-shot methods with `zero_shot=True` and a `fit` function that fits a fresh network per image (`zs_n2n_denoise`); keep `forward` as the network only, and never resize zero-shot inputs.
 - Implement losses as separate `*Loss` modules returning per-sample values with `reduction="mean"|"sum"|"none"`. Place shared losses in `mon.nn.losses.<family>`; keep a single-model loss in its model module until a second model needs it.
-- Ported code must match the official implementation. Write parity tests for losses against a reference copy of the official code, and for models against literal reference outputs generated with the released weights by a sibling script (`tests/models/lle/zero_dce_reference.py`) run on the official code — or on `mon_old` (its `mon` conda environment) when `mon_old` is a faithful copy. Document any differences from both in the module docstring.
+- Ported code must match the official implementation. Write parity tests for losses against a reference copy of the official code, and for models against literal reference outputs generated with the released weights by a sibling script (`tests/models/lle/zero_dce_reference.py`) run on the official code (or on `mon_old`, in its `mon` conda environment, when `mon_old` is a faithful copy). Document any differences from both in the module docstring.
 
 ## Metrics
 

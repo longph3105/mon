@@ -31,4 +31,4 @@ Read [`rules/general.md`](rules/general.md) before any task, for Docs, rules, an
 - **Any change to `src/` or `tests/`:** [`rules/conventions.md`](rules/conventions.md), for the code, data, model, metric, runner, and test conventions.
 - **Work on datasets, transforms, loaders, predict, or evaluate:** [`rules/data.md`](rules/data.md), for paths, dataset IDs and layouts, samples, transforms, loaders, and inference.
 - **Measure a model's cost (benchmarks):** [`rules/efficiency.md`](rules/efficiency.md), for how `mon benchmark` measures, its known effects, and running benchmarks.
-- **Plan the suite runner (not built yet):** [`docs/benchmark.md`](docs/benchmark.md), a plan draft until the runner exists.
+- **Plan the suite runner (not built yet):** [`docs/benchmark.md`](docs/benchmark.md), for the plan draft (until the runner exists).

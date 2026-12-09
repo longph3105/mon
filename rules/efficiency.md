@@ -1,6 +1,6 @@
 # Efficiency
 
-Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). This file covers how `mon benchmark` measures a model's cost. Results live in the wiki (`wiki/notes/experiments/`, e.g., `curve_lle_rtx_3090`, `curve_lle_agx_orin`), raw files in `$RUNS_DIR/benchmark/` (layout and archives: [`data/rules/runs.md`](../../../data/rules/runs.md)). The planned multi-model suite runner is in [`docs/benchmark.md`](../docs/benchmark.md).
+Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in addition to [`rules/general.md`](general.md). This file covers how `mon benchmark` measures a model's cost. Results live in the wiki (`wiki/notes/experiments/`, e.g., `curve_lle_rtx_3090`, `curve_lle_agx_orin`), raw files in `$RUNS_DIR/benchmark/` (layout and archives: [`data/rules/runs.md`](../../../data/rules/runs.md)). The planned multi-model suite runner is in [`docs/benchmark.md`](../docs/benchmark.md).
 
 ## Measurements
 
