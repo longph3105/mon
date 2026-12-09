@@ -4,7 +4,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
 
 ## Paths
 
-`mon` never hardcodes data paths; it reads environment variables (check them with `uv run python -m mon.core.path`):
+`mon` never hardcodes data paths; it reads environment variables (print them with `uv run python -m mon.core.path`):
 
 | Variable       | Meaning                               | Default              |
 | -------------- | ------------------------------------- | -------------------- |
