@@ -1,6 +1,6 @@
 # General
 
-Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). These rules apply to all work in this repo, in addition to the workspace [`AGENTS.md`](../../../AGENTS.md) (repo [longph3105/workspace](https://github.com/longph3105/workspace)). Workspace paths (`coord/...`, `data/...`, `wiki/...`, `projects/...`) are relative to the workspace root.
+Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). These rules apply to all work in this repo, in addition to the workspace [`AGENTS.md`](../../../AGENTS.md) (repo [longph3105/workspace](https://github.com/longph3105/workspace)). Workspace paths (`system/...`, `data/...`, `wiki/...`, `projects/...`) are relative to the workspace root.
 
 ## Rules (for agents)
 
@@ -20,7 +20,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing). These rule
 
 ### Logs
 
-- Log work in `coord/logs/<machine>/YYYY-MM-DD.md` with `Scope: code/mon`, following [`coord/AGENTS.md`](../../../coord/AGENTS.md).
+- Log work in `system/logs/<machine>/YYYY-MM-DD.md` with `Scope: code/mon`, following [`system/AGENTS.md`](../../../system/AGENTS.md).
 - Record version changes in `CHANGELOG.md`.
 - Put experimental results (metrics, parity numbers) in the log entry or the run folder ([`data/rules/runs.md`](../../../data/rules/runs.md)); write them up in the wiki or copy them to `wiki/raw/experiments/` (its `eval/<model>/` or `benchmark/<device>/` layout) only when the owner asks ([`wiki/rules/general.md`](../../../wiki/rules/general.md), Operations); offer to do so.
 - Older logs (through 2026-11-26) live only in git history: up to 3.0.0 at `v3.0.0`, 3.0.1 at `v3.0.1`, and 3.0.2 through 2026-11-26 at `9977c1e` (`git show 9977c1e:logs/<machine>/YYYY-MM-DD.md`).
