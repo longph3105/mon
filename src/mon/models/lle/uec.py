@@ -56,6 +56,14 @@ The run's other checkpoints, PSNR at 256×256 / native: epoch 50 18.45 / 18.34, 
 18.37, lowest training loss (epoch 197) 18.58 / 18.48. They vary by ±0.2 dB without a trend after epoch 50, and
 all are below the release, by 0.25–0.6 dB at 256×256: the release is not reproduced (one seed).
 
+Retrained with ``UEC_PAPER_RECIPE`` (2026-12-10, seed 0, 200 epochs, ~124 s each on an RTX 3090; final training
+loss 1.75e-3), same reference and protocol, PSNR / SSIM on luma / on RGB at 256×256, then PSNR / RGB SSIM at
+native size: epoch 50 18.72 / 0.868 / 0.836, 18.59 / 0.806; 100 18.04 / 0.850 / 0.821, 17.90 / 0.794; 150
+18.20 / 0.853 / 0.824, 18.14 / 0.797; lowest training loss (epoch 197) 18.40 / 0.859 / 0.829, 18.23 / 0.799;
+200 18.66 / 0.866 / 0.836, 18.47 / 0.805. They vary by ±0.35 dB without a trend; the best, epoch 50, is 0.1 dB
+below ``MSEC`` and 0.6 dB below ``TV_MSEC`` (the paper commit's) at 256×256, so neither release is reproduced
+(one seed per recipe).
+
 Examples:
     >>> import torch
     >>> model = UEC().eval()
