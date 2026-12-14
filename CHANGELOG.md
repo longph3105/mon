@@ -4,6 +4,7 @@
 
 ### Added
 
+- BM3D (`bm3d`): block matching and 3-D collaborative filtering for white Gaussian noise (`sigma` in the image's units), in PyTorch, so it runs on the GPU (color 4K in about 10 s on an RTX 3090). Follows the reference `bm3d` 4.x package's default profile, with opponent color for RGB and exact coefficient variances for overlapping blocks; PSNR within 0.07 dB of the package on the test images, except gray at σ = 0.05 (0.3 dB lower). `wiener=False` gives the hard-thresholding estimate.
 - UEC (`uec`): unsupervised exposure correction toward a reference image's exposure, with the three released weights (`msec`, the default; `radiometry`; `tv_msec`, the paper commit's), matching the official code. Recipes `released` (no TV loss, native size) and `paper` (TV loss, 448×448) train on `msec_pairs`. MSEC test at 256×256: PSNR 18.82 (`tv_msec` 19.30; paper 18.756); retrains with either recipe give 18.04–18.72 (not reproduced).
 - `msec_pairs`: MSEC training pairs as UEC draws them, two exposures of one scene plus a darker and a brighter exposure of another.
 - `mon predict reference=<image>`: the reference image for models that need one (`needs_reference`); the default comes from the weights' `meta["reference"]`.

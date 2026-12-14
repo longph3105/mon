@@ -15,7 +15,7 @@ Submodules (kept in sync with the code by ``tests/test_namespaces.py``):
 
 Task subpackages (imported explicitly, like ``mon.data.zoo``):
 
-    - ``denoise``: denoising (``tv_denoise``: total variation; ``zs_n2n``: Zero-Shot Noise2Noise).
+    - ``denoise``: denoising (``bm3d``: BM3D; ``tv_denoise``: total variation; ``zs_n2n``: Zero-Shot Noise2Noise).
     - ``lle``: low-light image enhancement (``clode``: CLODE; ``colie``: CoLIE; ``dccnet``: DCC-Net;
       ``flol``: FLOL; ``hvi_cidnet``: HVI-CIDNet; ``pairlie``: PairLIE; ``retinexnet``: RetinexNet;
       ``ruas``: RUAS; ``sci``: SCI, SCI++; ``sgz``: SGZ; ``zero_dce``: Zero-DCE, Zero-DCE++; ``zero_ig``: Zero-IG).

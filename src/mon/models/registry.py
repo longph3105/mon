@@ -50,6 +50,7 @@ it; runners pad to it and crop back (default 1)."""
 # --- Index: one line per model, grouped by task, sorted by name ---
 
 # denoise
+MODELS.add_lazy("bm3d"      , "mon.models.denoise.bm3d:BM3D"           , tasks={Task.DENOISE}, arch="bm3d")
 MODELS.add_lazy("tv_denoise", "mon.models.denoise.tv_denoise:TVDenoise", tasks={Task.DENOISE}, arch="tv_denoise")
 MODELS.add_lazy("zs_n2n"    , "mon.models.denoise.zs_n2n:ZSN2N"        , tasks={Task.DENOISE}, arch="zs_n2n",
                 zero_shot=True, fit="mon.models.denoise.zs_n2n:zs_n2n_denoise")
