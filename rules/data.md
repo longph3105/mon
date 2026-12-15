@@ -37,11 +37,12 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
 - Transforms are `torchvision.transforms.v2` and act on the whole sample dict.
 - A v2 photometric transform (color jitter, noise) changes *every* `Image` in the sample, the target included.
 - Helpers in `mon.data.transforms`: `ApplyTo(keys, t)` (apply `t` to some keys only), `ResizeToMultiple(n)` (resize to multiples of a stride, for training), `PadToMultiple(n)` (pad bottom and right, for inference), `MinMaxNormalize()` (scale each image to `[0, 1]` by its own range, for depth, RAW, or HDR).
+- Copy-paste augmentation lives in `mon.data.augment` (`help(mon.data.augment)`): `CopyPaste` is a transform on the whole sample dict that changes only `image` (not `target`), so it is for detection and segmentation samples, not paired restoration. Put it after the geometric transforms that fix the final size and before `Normalize`, photometric transforms, and `SanitizeBoundingBoxes`. Instance masks, when present, are `masks` (`Mask` `[N, H, W]`, aligned with `boxes`).
 
 ## Loaders
 
 - `create_dataloader` wraps `torch.utils.data.DataLoader` with `mon`'s `collate` and a seeded generator.
-- `collate` stacks same-shape tensors into `[B, …]`; `meta`, boxes, and labels stay per-sample lists, and classification `label` stacks into a `[B]` tensor.
+- `collate` stacks same-shape tensors into `[B, …]`; `meta`, boxes, labels, and instance `masks` stay per-sample lists, and classification `label` stacks into a `[B]` tensor.
 - With `seed=None` (default) the loader draws its seed from torch's global RNG, so `seed_everything(seed)` alone makes the shuffle order and worker RNGs reproducible; `seed=` fixes them independently.
 - `ImageFolder` loads images outside the registry (a folder, a file, or a list of files): it searches subfolders, skips hidden files (such as macOS `._*`), and stores each path relative to the folder in `meta.stem`.
 

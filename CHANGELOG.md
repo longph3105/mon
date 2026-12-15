@@ -4,6 +4,12 @@
 
 ### Added
 
+- Copy-paste augmentation (`mon.data.augment`) for detection and instance and semantic segmentation, written from the papers (Ghiasi et al. 2021; Dwibedi et al. 2017):
+  - `CopyPaste` pastes objects from a `CutoutPool` of RGBA files, a `DatasetSource` (instances in another dataset), or an `ObjectList`. It updates boxes (in any format), labels, instance masks, and semantic and instance maps, and drops objects that end up fully covered.
+  - Placement is in pixels (`PixelPlacement`), at the objects' original positions (`OriginalPlacement`), or in meters on the ground through a pinhole `Camera` (`BEVPlacement`, perspective-correct sizes).
+  - Blending is alpha, Gaussian-feathered, Poisson, or histogram-matched (`AlphaBlend`, `GaussianBlend`, `PoissonBlend`, `HistogramMatch`).
+  - `MultiClassCopyPaste` sets each class separately, and `BatchCopyPaste` pastes between the samples of a batch as a `collate_fn`.
+  - `tools/extract_cutouts.py` writes cutouts from COCO JSON (polygons or RLE) or Cityscapes-style instance-ID maps.
 - BM3D (`bm3d`): block matching and 3-D collaborative filtering for white Gaussian noise (`sigma` in the image's units), in PyTorch, so it runs on the GPU (color 4K in about 10 s on an RTX 3090). Follows the reference `bm3d` 4.x package's default profile, with opponent color for RGB and exact coefficient variances for overlapping blocks; PSNR within 0.07 dB of the package on the test images, except gray at σ = 0.05 (0.3 dB lower). `wiener=False` gives the hard-thresholding estimate.
 - UEC (`uec`): unsupervised exposure correction toward a reference image's exposure, with the three released weights (`msec`, the default; `radiometry`; `tv_msec`, the paper commit's), matching the official code. Recipes `released` (no TV loss, native size) and `paper` (TV loss, 448×448) train on `msec_pairs`. MSEC test at 256×256: PSNR 18.82 (`tv_msec` 19.30; paper 18.756); retrains with either recipe give 18.04–18.72 (not reproduced).
 - `msec_pairs`: MSEC training pairs as UEC draws them, two exposures of one scene plus a darker and a brighter exposure of another.
@@ -49,6 +55,7 @@
 
 ### Changed
 
+- `collate` keeps instance `masks` (`[N, H, W]`, one per box) as a per-sample list, like `boxes` and `labels`; it used to try to stack them, which failed when samples had different object counts.
 - `mon evaluate` writes `metrics.*` into `runs/eval/<model>/<weights>/<data>/` by default, mirroring the prediction folder under `runs/predict/`, instead of into the prediction folder (one outside `runs/predict/` still gets them).
 - Training run folders use ISO dates: `runs/train/<model>/<data>/<YYYY-MM-DD_HHMMSS>[_<name>]` (was `YYYY_MM_DD_HHMMSS`).
 - Predict run folders nest the weights: `runs/predict/<model>/<weights>/<data>` (was `<model>[-<weights>]/<data>`); `default` weights are named by their member (`sice_me`), a zero-shot fit is `zero_shot`.

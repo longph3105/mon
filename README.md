@@ -92,6 +92,16 @@ uv run mon benchmark model=zero_dce data=testkit_efficiency output=zero_dce.yaml
 uv run mon benchmark model=colie data=testkit_efficiency  # zero-shot: times the per-image fit
 ```
 
+Copy-paste augmentation for detection and segmentation pastes objects from RGBA cutouts or other samples, sized in pixels or in meters through a calibrated camera, and updates boxes, labels, and masks (`help(mon.data.augment)` for recipes):
+
+```python
+from mon.data.augment import CopyPaste, CutoutPool, GaussianBlend, PixelPlacement
+
+pool = CutoutPool.from_folder("cutouts", classes=["person", "car"])  # from tools/extract_cutouts.py
+cp   = CopyPaste(pool, PixelPlacement(height=(40, 160)), GaussianBlend(1.0), n_objects=(1, 5))
+sample = cp(sample)                                                  # {"image", "boxes", "labels", ...}
+```
+
 Datasets, transforms, and loaders are described in [rules/data.md](rules/data.md), and how `mon benchmark` measures cost in [rules/efficiency.md](rules/efficiency.md).
 
 ## Citation

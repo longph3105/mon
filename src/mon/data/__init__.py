@@ -9,6 +9,8 @@ Submodules (kept in sync with the code by ``tests/test_namespaces.py``):
     ==========  =======================================================  ==========================================
     Module      Purpose                                                  Key names
     ==========  =======================================================  ==========================================
+    augment     Copy-paste augmentation: paste objects into samples for  CopyPaste, CutoutPool, PixelPlacement,
+                detection and segmentation.                              BEVPlacement, BatchCopyPaste
     dataset     Folder-based datasets declared by their on-disk layout.  FolderDataset, ImageFolder, DATASETS
     io          Read and write images and videos.                        read_image, write_image, VideoWriter
     labels      Read and write YOLO, VOC, and COCO box labels.           read_yolo, read_voc, read_coco, write_yolo
@@ -23,10 +25,32 @@ from typing import TYPE_CHECKING
 
 from mon.core._lazy import make_lazy
 
-_SUBMODULES: tuple[str, ...] = ("dataset", "io", "labels", "loader", "structures", "transforms")
+_SUBMODULES: tuple[str, ...] = ("augment", "dataset", "io", "labels", "loader", "structures", "transforms")
 
 # Public name -> submodule. Keep in sync with each submodule's ``__all__``.
 _EXPORTS: dict[str, str] = {
+    # augment
+    "AlphaBlend"           : "augment",
+    "Anchor"               : "augment",
+    "BEVPlacement"         : "augment",
+    "BatchCopyPaste"       : "augment",
+    "Blend"                : "augment",
+    "Camera"               : "augment",
+    "CopyPaste"            : "augment",
+    "CutoutPool"           : "augment",
+    "DatasetSource"        : "augment",
+    "GaussianBlend"        : "augment",
+    "HistogramMatch"       : "augment",
+    "MultiClassCopyPaste"  : "augment",
+    "ObjectList"           : "augment",
+    "OriginalPlacement"    : "augment",
+    "PasteObject"          : "augment",
+    "PasteSource"          : "augment",
+    "PixelPlacement"       : "augment",
+    "Placement"            : "augment",
+    "PoissonBlend"         : "augment",
+    "extract_objects"      : "augment",
+    "match_histograms"     : "augment",
     # dataset
     "DATASETS"             : "dataset",
     "ClassFolderDataset"   : "dataset",
@@ -74,20 +98,39 @@ _EXPORTS: dict[str, str] = {
 
 # Literal list so static tools (mypy, pyright) see the re-exports; must equal sorted(_EXPORTS).
 __all__ = [
+    "AlphaBlend",
+    "Anchor",
     "ApplyTo",
+    "BEVPlacement",
+    "BatchCopyPaste",
+    "Blend",
+    "Camera",
     "ClampPixels",
     "ClassDef",
     "ClassFolderDataset",
     "ClassList",
     "CocoAnnotations",
+    "CopyPaste",
+    "CutoutPool",
     "DATASETS",
+    "DatasetSource",
     "FolderDataset",
+    "GaussianBlend",
+    "HistogramMatch",
     "ImageFolder",
     "LIST_KEYS",
     "MinMaxNormalize",
     "Modality",
     "ModalityKind",
+    "MultiClassCopyPaste",
+    "ObjectList",
+    "OriginalPlacement",
     "PadToMultiple",
+    "PasteObject",
+    "PasteSource",
+    "PixelPlacement",
+    "Placement",
+    "PoissonBlend",
     "ResizeToMultiple",
     "Sample",
     "SampleMeta",
@@ -98,7 +141,9 @@ __all__ = [
     "create_dataloader",
     "crop_to",
     "detection_layout",
+    "extract_objects",
     "iter_video_frames",
+    "match_histograms",
     "pad_to_multiple",
     "paired_layout",
     "read_coco",
@@ -117,6 +162,15 @@ __getattr__, __dir__ = make_lazy(__name__, _EXPORTS, _SUBMODULES, globals())
 
 
 if TYPE_CHECKING:  # Real imports for type checkers and IDEs; never executed.
+    from mon.data.augment.blending import (
+        AlphaBlend, Blend, GaussianBlend, HistogramMatch, PoissonBlend, match_histograms,
+    )
+    from mon.data.augment.camera import Camera
+    from mon.data.augment.copy_paste import BatchCopyPaste, CopyPaste, MultiClassCopyPaste
+    from mon.data.augment.placement import Anchor, BEVPlacement, OriginalPlacement, PixelPlacement, Placement
+    from mon.data.augment.sources import (
+        CutoutPool, DatasetSource, ObjectList, PasteObject, PasteSource, extract_objects,
+    )
     from mon.data.dataset import (
         DATASETS, ClassFolderDataset, FolderDataset, ImageFolder, Modality, ModalityKind, classification_layout,
         detection_layout, paired_layout, register_dataset, unpaired_layout,
