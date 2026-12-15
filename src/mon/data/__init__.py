@@ -51,6 +51,12 @@ _EXPORTS: dict[str, str] = {
     "PoissonBlend"         : "augment",
     "extract_objects"      : "augment",
     "match_histograms"     : "augment",
+    "BlurOutsideROI"       : "augment",
+    "GroupFn"              : "augment",
+    "InPlaceBank"          : "augment",
+    "InPlaceCopyPaste"     : "augment",
+    "fisheye8k_group"      : "augment",
+    "ua_detrac_group"      : "augment",
     # dataset
     "DATASETS"             : "dataset",
     "ClassFolderDataset"   : "dataset",
@@ -104,6 +110,7 @@ __all__ = [
     "BEVPlacement",
     "BatchCopyPaste",
     "Blend",
+    "BlurOutsideROI",
     "Camera",
     "ClampPixels",
     "ClassDef",
@@ -116,8 +123,11 @@ __all__ = [
     "DatasetSource",
     "FolderDataset",
     "GaussianBlend",
+    "GroupFn",
     "HistogramMatch",
     "ImageFolder",
+    "InPlaceBank",
+    "InPlaceCopyPaste",
     "LIST_KEYS",
     "MinMaxNormalize",
     "Modality",
@@ -142,6 +152,7 @@ __all__ = [
     "crop_to",
     "detection_layout",
     "extract_objects",
+    "fisheye8k_group",
     "iter_video_frames",
     "match_histograms",
     "pad_to_multiple",
@@ -152,6 +163,7 @@ __all__ = [
     "read_yolo",
     "register_dataset",
     "to_numpy_hwc",
+    "ua_detrac_group",
     "unpaired_layout",
     "video_info",
     "write_image",
@@ -167,6 +179,9 @@ if TYPE_CHECKING:  # Real imports for type checkers and IDEs; never executed.
     )
     from mon.data.augment.camera import Camera
     from mon.data.augment.copy_paste import BatchCopyPaste, CopyPaste, MultiClassCopyPaste
+    from mon.data.augment.in_place import (
+        BlurOutsideROI, GroupFn, InPlaceBank, InPlaceCopyPaste, fisheye8k_group, ua_detrac_group,
+    )
     from mon.data.augment.placement import Anchor, BEVPlacement, OriginalPlacement, PixelPlacement, Placement
     from mon.data.augment.sources import (
         CutoutPool, DatasetSource, ObjectList, PasteObject, PasteSource, extract_objects,

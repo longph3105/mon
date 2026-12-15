@@ -13,7 +13,8 @@ on rare LVIS classes. This package covers that method and the CapAug-style exten
 - several classes, each with its own settings;
 - alpha, Gaussian-feathered, Poisson, and histogram-matched blending;
 - exact updates of occluded annotations;
-- in-batch pasting as a ``collate_fn``.
+- in-batch pasting as a ``collate_fn``;
+- in-place pasting between frames of the same stationary camera.
 
 Names are re-exported lazily (see ``mon.core``). Submodules (kept in sync with the code by
 ``tests/test_namespaces.py``):
@@ -27,6 +28,8 @@ Names are re-exported lazily (see ``mon.core``). Submodules (kept in sync with t
                 objects in meters (bird's-eye view).
     copy_paste  Copy-paste transforms: paste objects into a sample and       CopyPaste, MultiClassCopyPaste,
                 update its boxes, labels, and masks.                         BatchCopyPaste
+    in_place    In-place copy-paste for stationary cameras: paste objects    InPlaceCopyPaste, InPlaceBank,
+                from other frames where the same camera saw them.            BlurOutsideROI
     placement   Where pasted objects go and how big they are: pixel ranges,  PixelPlacement, BEVPlacement,
                 original positions, or meters on the ground.                 OriginalPlacement
     sources     Objects to paste and where they come from: RGBA cutouts,     PasteObject, CutoutPool, DatasetSource,
@@ -118,6 +121,13 @@ original positions::
 Or across the dataset as a per-sample transform: ``CopyPaste(DatasetSource(train_set),
 PixelPlacement(scale=(0.5, 1.5)), n_objects=(1, 10))``.
 
+**Stationary cameras** (traffic surveillance, fisheye): paste objects from other frames of the same
+camera where they were seen, so place, size, and distortion are right without calibration
+(``help(mon.data.augment.in_place)``)::
+
+    bank = InPlaceBank(FishEye8K("train"), fisheye8k_group)
+    FishEye8K("train", transform=v2.Compose([InPlaceCopyPaste(bank, n_per_class=3), ...]))
+
 **Lighting mismatch** (daytime cutouts into night or low-light images): wrap the blend in
 ``HistogramMatch``, which maps each object's colors to its surroundings, for example
 ``HistogramMatch(GaussianBlend(1.0), strength=(0.5, 1.0))``. Or follow ``CopyPaste`` with the
@@ -153,6 +163,8 @@ References:
       Segmentation", CVPR 2021. https://arxiv.org/abs/2012.07177
     - Dwibedi et al., "Cut, Paste and Learn: Surprisingly Easy Synthesis for Instance Detection",
       ICCV 2017. https://arxiv.org/abs/1708.01642
+    - Otgonbold et al., "Simple In-place Data Augmentation for Surveillance Object Detection", CVPRW 2024.
+      https://doi.org/10.1109/CVPRW63382.2024.00716
     - Dvornik et al., "Modeling Visual Context is Key to Augmenting Object Detection Datasets",
       ECCV 2018. https://arxiv.org/abs/1807.07428
     - Pérez et al., "Poisson Image Editing", SIGGRAPH 2003. https://doi.org/10.1145/1201775.882269
@@ -162,7 +174,7 @@ from typing import TYPE_CHECKING
 
 from mon.core._lazy import make_lazy
 
-_SUBMODULES: tuple[str, ...] = ("blending", "camera", "copy_paste", "placement", "sources")
+_SUBMODULES: tuple[str, ...] = ("blending", "camera", "copy_paste", "in_place", "placement", "sources")
 
 # Public name -> submodule. Keep in sync with each submodule's ``__all__``.
 _EXPORTS: dict[str, str] = {
@@ -179,6 +191,13 @@ _EXPORTS: dict[str, str] = {
     "BatchCopyPaste"     : "copy_paste",
     "CopyPaste"          : "copy_paste",
     "MultiClassCopyPaste": "copy_paste",
+    # in_place
+    "BlurOutsideROI"       : "in_place",
+    "GroupFn"              : "in_place",
+    "InPlaceBank"          : "in_place",
+    "InPlaceCopyPaste"     : "in_place",
+    "fisheye8k_group"      : "in_place",
+    "ua_detrac_group"      : "in_place",
     # placement
     "Anchor"             : "placement",
     "BEVPlacement"       : "placement",
@@ -201,12 +220,16 @@ __all__ = [
     "BEVPlacement",
     "BatchCopyPaste",
     "Blend",
+    "BlurOutsideROI",
     "Camera",
     "CopyPaste",
     "CutoutPool",
     "DatasetSource",
     "GaussianBlend",
+    "GroupFn",
     "HistogramMatch",
+    "InPlaceBank",
+    "InPlaceCopyPaste",
     "MultiClassCopyPaste",
     "ObjectList",
     "OriginalPlacement",
@@ -216,7 +239,9 @@ __all__ = [
     "Placement",
     "PoissonBlend",
     "extract_objects",
+    "fisheye8k_group",
     "match_histograms",
+    "ua_detrac_group",
 ]
 
 __getattr__, __dir__ = make_lazy(__name__, _EXPORTS, _SUBMODULES, globals())
@@ -228,6 +253,9 @@ if TYPE_CHECKING:  # Real imports for type checkers and IDEs; never executed.
     )
     from mon.data.augment.camera import Camera
     from mon.data.augment.copy_paste import BatchCopyPaste, CopyPaste, MultiClassCopyPaste
+    from mon.data.augment.in_place import (
+        BlurOutsideROI, GroupFn, InPlaceBank, InPlaceCopyPaste, fisheye8k_group, ua_detrac_group,
+    )
     from mon.data.augment.placement import Anchor, BEVPlacement, OriginalPlacement, PixelPlacement, Placement
     from mon.data.augment.sources import (
         CutoutPool, DatasetSource, ObjectList, PasteObject, PasteSource, extract_objects,
