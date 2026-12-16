@@ -19,10 +19,12 @@ __all__ = [
     "ImageFolder",
     "Modality",
     "ModalityKind",
+    "SharedImageDataset",
     "classification_layout",
     "detection_layout",
     "paired_layout",
     "register_dataset",
+    "shared_image_layout",
     "unpaired_layout",
 ]
 
@@ -302,6 +304,45 @@ class FolderDataset(Dataset[Sample]):
     def splits(cls) -> frozenset[Split]:
         """Splits this dataset defines."""
         return frozenset(cls.layout)
+
+
+class SharedImageDataset(FolderDataset):
+    """Base for datasets that label another dataset's images and store no images themselves (``lvis`` on ``coco``).
+
+    The ``"image"`` modality's ``dir`` names the split's list file, ``<split>/images.txt``: one image path per line,
+    relative to the folder holding both datasets (``coco/train/images/<stem>.jpg``), with unique stems. The
+    ``"objects"`` modality is a folder of ``<stem>.txt`` YOLO labels (``shared_image_layout``).
+
+    Class attributes to set in subclasses (besides ``FolderDataset``'s):
+        image_source: Id of the dataset the images come from; it must be extracted next to this one.
+
+    Raises:
+        FileNotFoundError: Missing list file, or missing images or labels (``on_missing="error"``).
+    """
+
+    image_source: ClassVar[str] = ""
+
+    def _build_index(self, on_missing: str) -> list[tuple[str, dict[str, Path]]]:
+        name = type(self).__name__
+        listing = self.root / self.modalities["image"].dir
+        labels = self.root / self.modalities["objects"].dir
+        if not listing.is_file():
+            raise FileNotFoundError(f"{name}: image list not found: {listing}")
+        images = [self.root.parent / line for line in listing.read_text().splitlines() if line.strip()]
+        if not images:
+            raise ValueError(f"{name}: no images listed in {listing}")
+        missing = [p for p in images if not p.is_file()]
+        missing += [p for p in images if not (labels / f"{p.stem}.txt").is_file()]
+        if missing:
+            detail = f"{len(missing)} image or label file(s) missing (e.g. {[str(p) for p in missing[:3]]})"
+            if on_missing == "error":
+                raise FileNotFoundError(
+                    f"{name} [{self.split.value}]: {detail}; the images come from `{self.image_source}`, "
+                    f"extracted next to `{self.folder}`",
+                )
+            skip = {p.stem for p in missing}
+            images = [p for p in images if p.stem not in skip]
+        return [(p.stem, {"image": p, "objects": labels / f"{p.stem}.txt"}) for p in images]
 
 
 class ClassFolderDataset(Dataset[Sample]):
@@ -615,6 +656,20 @@ def paired_layout(*splits: Split | str) -> dict[Split, dict[str, Modality]]:
     parsed = _parse_splits("paired_layout", splits)
     return {
         s: {"image": Modality(f"{s.value}/images"), "target": Modality(f"{s.value}/targets")}
+        for s in parsed
+    }
+
+
+def shared_image_layout(*splits: Split | str) -> dict[Split, dict[str, Modality]]:
+    """Layout for ``SharedImageDataset``: ``<split>/images.txt`` (image list) → ``image``, ``<split>/labels/`` → boxes.
+
+    Examples:
+        >>> shared_image_layout("val")[Split.VAL]["image"].dir
+        'val/images.txt'
+    """
+    parsed = _parse_splits("shared_image_layout", splits)
+    return {
+        s: {"image": Modality(f"{s.value}/images.txt"), "objects": Modality(f"{s.value}/labels", kind="yolo")}
         for s in parsed
     }
 

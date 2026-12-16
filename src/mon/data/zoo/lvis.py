@@ -39,25 +39,17 @@ from collections.abc import Callable
 from typing import Literal
 
 from mon.core.enums import Split, Task
-from mon.core.path import Path
-from mon.data.dataset import FolderDataset, Modality, register_dataset
+from mon.data.dataset import SharedImageDataset, register_dataset, shared_image_layout
 from mon.data.structures import ClassList, Sample
 
 
-def _layout(*splits: str) -> dict[Split, dict[str, Modality]]:
-    # ``image.dir`` is the split's list file, not a folder: ``LVIS._build_index`` reads it.
-    return {
-        Split(s): {"image": Modality(f"{s}/images.txt"), "objects": Modality(f"{s}/labels", kind="yolo")}
-        for s in splits
-    }
-
-
 @register_dataset("lvis", tasks={Task.DETECT})
-class LVIS(FolderDataset):
+class LVIS(SharedImageDataset):
     """LVIS v1: 100,170 train / 19,809 val COCO images (1,270,141 / 244,707 boxes), 1,203 classes."""
 
-    folder = "lvis"
-    layout = _layout("train", "val")
+    folder       = "lvis"
+    layout       = shared_image_layout("train", "val")
+    image_source = "coco"
 
     def __init__(
         self,
@@ -72,24 +64,3 @@ class LVIS(FolderDataset):
         if not path.is_file():
             raise FileNotFoundError(f"{type(self).__name__}: classes.txt not found in {self.root}")
         self.classes = ClassList.from_names([n for n in path.read_text().splitlines() if n.strip()])
-
-    def _build_index(self, on_missing: str) -> list[tuple[str, dict[str, Path]]]:
-        name = type(self).__name__
-        listing = self.root / self.modalities["image"].dir
-        labels = self.root / self.modalities["objects"].dir
-        if not listing.is_file():
-            raise FileNotFoundError(f"{name}: image list not found: {listing}")
-        images = [self.root.parent / line for line in listing.read_text().splitlines() if line.strip()]
-        if not images:
-            raise ValueError(f"{name}: no images listed in {listing}")
-        missing = [p for p in images if not p.is_file()]
-        missing += [p for p in images if not (labels / f"{p.stem}.txt").is_file()]
-        if missing:
-            detail = f"{len(missing)} image or label file(s) missing (e.g. {[str(p) for p in missing[:3]]})"
-            if on_missing == "error":
-                raise FileNotFoundError(
-                    f"{name} [{self.split.value}]: {detail}; the images come from `coco`, extracted next to `lvis`",
-                )
-            skip = {p.stem for p in missing}
-            images = [p for p in images if p.stem not in skip]
-        return [(p.stem, {"image": p, "objects": labels / f"{p.stem}.txt"}) for p in images]

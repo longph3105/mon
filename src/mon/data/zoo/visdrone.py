@@ -7,12 +7,15 @@ occlusion). ``test`` is upstream's test-dev. Test-challenge has no labels upstre
 (``visdrone2019_det_challenge``, stored in ``visdrone2019_det/test_challenge/``). The upstream label files are kept in
 ``<split>/visdrone/`` for the official toolkit and not read here.
 
-VisDrone2019-MOT is stored in ``visdrone2019_mot/`` in the tracking layout; VisDrone2019-VID (video detection) is the
-same files, so it has no id of its own. Each sequence is ``<split>/seq/<seq>/`` (``img1/<frame>.jpg``, upstream's labels
-as ``gt/gt.txt``, ``seqinfo.ini``), and the labelled splits add the detection view:
-``<split>/images/<seq>_<frame>.jpg``, ``<split>/labels/`` (YOLO) and ``<split>/annotations.json`` (COCO, with track
-ids). Samples here are frames; track ids are not loaded. ``test`` is test-dev, and the unlabelled test-challenge is
-``visdrone2019_mot_challenge``.
+VisDrone2019-MOT is stored in ``visdrone2019_mot/`` in the tracking layout. Each sequence is ``<split>/seq/<seq>/``
+(``img1/<frame>.jpg``, upstream's labels as ``gt/gt.txt``, ``seqinfo.ini``), and the labelled splits add the detection
+view: ``<split>/images/<seq>_<frame>.jpg``, ``<split>/labels/`` (YOLO) and ``<split>/annotations.json`` (COCO, with
+track ids). Samples here are frames; track ids are not loaded. ``test`` is test-dev, and the unlabelled test-challenge
+is ``visdrone2019_mot_challenge``.
+
+VisDrone2019-VID (video detection) has the same frames and labels as MOT, so ``visdrone2019_vid/`` stores only the
+labels, and ``<split>/images.txt`` names the frames in ``visdrone2019_mot``, which must be extracted next to it. Its
+test-challenge frames are ``visdrone2019_mot_challenge``.
 
 Warning:
     Images have ignored regions with unlabelled objects. The YOLO labels leave them out; the COCO
@@ -21,6 +24,7 @@ Warning:
     clip number with train or val. ``visdrone2019_mot`` uses some of the same clips with other splits:
     ``visdrone2019_det`` train includes near-identical frames of its val and test sequences, so never evaluate a model
     trained on one of them on the other. Consecutive video frames are near-duplicates: split by sequence, not by frame.
+    ``visdrone2019_vid`` and ``visdrone2019_mot`` are the same data: never count both.
 
 Examples:
     >>> from mon.core.enums import Split, Task
@@ -35,7 +39,7 @@ Examples:
 References:
     - Zhu et al., "Detection and Tracking Meet Drones Challenge", IEEE TPAMI 2021.
       https://github.com/VisDrone/VisDrone-Dataset
-    - Built by ``make_visdrone2019_det.sh`` and ``make_visdrone2019_mot.sh`` inside each dataset folder.
+    - Built by ``make_<id>.sh`` inside each dataset folder.
 """
 
 __all__ = [
@@ -43,10 +47,13 @@ __all__ = [
     "VisDrone2019DETChallenge",
     "VisDrone2019MOT",
     "VisDrone2019MOTChallenge",
+    "VisDrone2019VID",
 ]
 
 from mon.core.enums import Split, Task
-from mon.data.dataset import FolderDataset, Modality, detection_layout, register_dataset
+from mon.data.dataset import (
+    FolderDataset, Modality, SharedImageDataset, detection_layout, register_dataset, shared_image_layout,
+)
 from mon.data.structures import ClassList
 
 CLASSES = ["pedestrian", "people", "bicycle", "car", "van", "truck", "tricycle", "awning-tricycle", "bus", "motor"]
@@ -71,7 +78,7 @@ class VisDrone2019DETChallenge(FolderDataset):
 
 @register_dataset("visdrone2019_mot", tasks={Task.TRACK, Task.DETECT})
 class VisDrone2019MOT(FolderDataset):
-    """VisDrone2019-MOT (= -VID): 24,201 train / 2,846 val / 6,635 test frames (56 / 7 / 17 sequences), 10 classes.
+    """VisDrone2019-MOT: 24,201 train / 2,846 val / 6,635 test frames (56 / 7 / 17 sequences), 10 classes.
 
     1,105,516 / 114,132 / 307,799 boxes; ``meta.stem`` is ``"<seq>_<frame>"``.
     """
@@ -87,3 +94,13 @@ class VisDrone2019MOTChallenge(FolderDataset):
 
     folder = "visdrone2019_mot"
     layout = {Split.TEST: {"image": Modality("test_challenge/seq")}}
+
+
+@register_dataset("visdrone2019_vid", tasks={Task.DETECT})
+class VisDrone2019VID(SharedImageDataset):
+    """VisDrone2019-VID: video detection on the frames, boxes, and splits of ``visdrone2019_mot`` (read from there)."""
+
+    folder       = "visdrone2019_vid"
+    layout       = shared_image_layout("train", "val", "test")
+    image_source = "visdrone2019_mot"
+    classes      = ClassList.from_names(CLASSES)

@@ -15,6 +15,7 @@ from mon.data.zoo.visdrone import (
     VisDrone2019DETChallenge,
     VisDrone2019MOT,
     VisDrone2019MOTChallenge,
+    VisDrone2019VID,
 )
 
 
@@ -123,3 +124,35 @@ def test_mot_real_sequences_disjoint():
     root = _real_root("visdrone2019_mot")
     seqs = [{p.name for p in (root / d / "seq").iterdir()} for d in ("train", "val", "test", "test_challenge")]
     assert len(set.union(*seqs)) == sum(map(len, seqs)) == 96
+
+
+# --- VisDrone2019-VID ---
+
+def test_vid_registered():
+    assert DATASETS.get("visdrone2019_vid") is VisDrone2019VID
+    assert DATASETS.entry("visdrone2019_vid").meta["tasks"] == {Task.DETECT}
+    assert DATASETS.entry("visdrone2019_vid").meta["splits"] == {Split.TRAIN, Split.VAL, Split.TEST}
+
+
+def test_vid_reads_images_from_mot(tmp_path: StdPath):
+    image = tmp_path / "visdrone2019_mot" / "val" / "images" / "uav1_v_0000001.jpg"
+    write_image(torch.zeros((3, 40, 60), dtype=torch.uint8), image)
+    root = tmp_path / "visdrone2019_vid"
+    (root / "val" / "labels").mkdir(parents=True)
+    (root / "val" / "images.txt").write_text("visdrone2019_mot/val/images/uav1_v_0000001.jpg\n")
+    (root / "val" / "labels" / "uav1_v_0000001.txt").write_text("3 0.5 0.5 0.2 0.5\n")
+    s = VisDrone2019VID("val", root=root)[0]
+    assert s["labels"].tolist() == [3] and s["boxes"].tolist() == [[24.0, 10.0, 36.0, 30.0]]
+    image.unlink()
+    with pytest.raises(FileNotFoundError, match="come from `visdrone2019_mot`, extracted next to `visdrone2019_vid`"):
+        VisDrone2019VID("val", root=root)
+
+
+@pytest.mark.slow
+def test_vid_real_matches_mot():
+    root = _real_root("visdrone2019_vid")
+    mot = _real_root("visdrone2019_mot")
+    for split, frames in (("train", 24201), ("val", 2846), ("test", 6635)):
+        a, b = VisDrone2019VID(split, root=root).items(), VisDrone2019MOT(split, root=mot).items()
+        assert len(a) == frames and [k for k, _ in a] == [k for k, _ in b]
+        assert all(p["objects"].read_bytes() == q["objects"].read_bytes() for (_, p), (_, q) in zip(a, b, strict=True))
