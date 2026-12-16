@@ -12,6 +12,7 @@ Submodules (kept in sync with the code by ``tests/test_namespaces.py``):
                 memory.
     losses      Loss functions shared by several models, one module per      ExposureControlLoss, SpatialConsistencyLoss
                 family.
+    noise       Noise level and SNR of one image, without weights.           estimate_sigma, noise_map, snr_map
     tiling      Tiled inference for large images, blended with a Hann        tiled_forward, tile_starts
                 window.
     training    Training recipes: a model's step, loss, init, and official   TrainRecipe
@@ -24,7 +25,7 @@ from typing import TYPE_CHECKING
 
 from mon.core._lazy import make_lazy
 
-_SUBMODULES: tuple[str, ...] = ("complexity", "losses", "tiling", "training", "utils")
+_SUBMODULES: tuple[str, ...] = ("complexity", "losses", "noise", "tiling", "training", "utils")
 
 # Public name -> submodule. Keep in sync with each submodule's ``__all__``.
 _EXPORTS: dict[str, str] = {
@@ -43,6 +44,13 @@ _EXPORTS: dict[str, str] = {
     "SpatialConsistencyLoss"    : "losses",
     "check_reduction"           : "losses",
     "reduce_loss"               : "losses",
+    # noise
+    "NoiseMap"                  : "noise",
+    "NoiseMethod"               : "noise",
+    "SNRMap"                    : "noise",
+    "estimate_sigma"            : "noise",
+    "noise_map"                 : "noise",
+    "snr_map"                   : "noise",
     # tiling
     "hann_window_2d"            : "tiling",
     "tile_starts"               : "tiling",
@@ -65,7 +73,10 @@ __all__ = [
     "EdgeAwareSmoothnessLoss",
     "ExposureControlLoss",
     "IlluminationSmoothnessLoss",
+    "NoiseMap",
+    "NoiseMethod",
     "Reduction",
+    "SNRMap",
     "SpatialConsistencyLoss",
     "StepFn",
     "StepOutput",
@@ -73,13 +84,16 @@ __all__ = [
     "check_reduction",
     "count_flops",
     "count_parameters",
+    "estimate_sigma",
     "freeze",
     "hann_window_2d",
     "measure_latency",
     "measure_peak_memory",
     "module_device",
+    "noise_map",
     "profile_complexity",
     "reduce_loss",
+    "snr_map",
     "tile_starts",
     "tiled_forward",
     "unfreeze",
@@ -95,6 +109,7 @@ if TYPE_CHECKING:  # Real imports for type checkers and IDEs; never executed.
     from mon.nn.losses.zero_reference import (
         ColorConstancyLoss, ExposureControlLoss, IlluminationSmoothnessLoss, SpatialConsistencyLoss,
     )
+    from mon.nn.noise import NoiseMap, NoiseMethod, SNRMap, estimate_sigma, noise_map, snr_map
     from mon.nn.tiling import hann_window_2d, tile_starts, tiled_forward
     from mon.nn.training import StepFn, StepOutput, TrainRecipe
     from mon.nn.utils import count_parameters, freeze, module_device, unfreeze
