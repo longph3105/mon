@@ -65,17 +65,12 @@ __all__ = [
     "VisDrone2020CC",
 ]
 
-from functools import cached_property
-
-import torch
-from torchvision import tv_tensors
-
 from mon.core.enums import Split, Task
 from mon.data.dataset import (
-    FolderDataset, Modality, SharedImageDataset, counting_layout, detection_layout, register_dataset,
-    shared_image_layout,
+    FolderDataset, Modality, SharedImageDataset, SingleObjectDataset, counting_layout, detection_layout,
+    register_dataset, shared_image_layout, single_object_layout,
 )
-from mon.data.structures import ClassList, Sample
+from mon.data.structures import ClassList
 
 CLASSES = ["pedestrian", "people", "bicycle", "car", "van", "truck", "tricycle", "awning-tricycle", "bus", "motor"]
 
@@ -127,38 +122,8 @@ class VisDrone2019VID(SharedImageDataset):
     classes      = ClassList.from_names(CLASSES)
 
 
-class _SequenceDataset(FolderDataset):
-    """Frames of single-object tracking sequences: ``<split>/seq/<seq>/img/<frame>.jpg`` with ``groundtruth.txt``."""
-
-    def sequences(self) -> dict[str, list[int]]:
-        """Sequence name → its sample indices, in frame order."""
-        return {seq: list(indices) for seq, indices in self._sequences.items()}
-
-    @cached_property
-    def _sequences(self) -> dict[str, list[int]]:
-        frames: dict[str, list[tuple[str, int]]] = {}
-        for index, (stem, _) in enumerate(self.items()):
-            frames.setdefault(stem.split("/", 1)[0], []).append((stem, index))
-        return {seq: [index for _, index in sorted(stems)] for seq, stems in frames.items()}
-
-    def target_boxes(self, seq: str) -> torch.Tensor:
-        """The target's boxes in ``seq``, one row per labelled frame: ``[N, 4]`` float32, ``XYXY`` pixels."""
-        if seq not in self._target_boxes:
-            path = self.root / self.modalities["image"].dir / seq / "groundtruth.txt"
-            rows = [[float(v) for v in line.split(",")] for line in path.read_text().splitlines() if line.strip()]
-            if any(len(row) != 4 for row in rows):
-                raise ValueError(f"{path}: expected 4 comma-separated values per line")
-            xywh = torch.tensor(rows, dtype=torch.float32).reshape(-1, 4)
-            self._target_boxes[seq] = torch.cat([xywh[:, :2], xywh[:, :2] + xywh[:, 2:]], dim=1)
-        return self._target_boxes[seq]
-
-    @cached_property
-    def _target_boxes(self) -> dict[str, torch.Tensor]:
-        return {}
-
-
 @register_dataset("visdrone2019_sot", tasks={Task.TRACK})
-class VisDrone2019SOT(_SequenceDataset):
+class VisDrone2019SOT(SingleObjectDataset):
     """VisDrone2019-SOT: 69,941 train / 7,046 val / 32,922 test frames (86 / 11 / 35 sequences), one target each.
 
     Samples are ``{"image", "boxes", "labels", "meta"}`` with one box (class ``target``); ``meta.stem`` is
@@ -166,26 +131,17 @@ class VisDrone2019SOT(_SequenceDataset):
     """
 
     folder  = "visdrone2019_sot"
-    layout  = {s: {"image": Modality(f"{s.value}/seq")} for s in (Split.TRAIN, Split.VAL, Split.TEST)}
+    layout  = single_object_layout("train", "val", "test")
     classes = ClassList.from_names(["target"])
-
-    def postprocess(self, sample: Sample) -> Sample:
-        meta = sample["meta"]
-        seq, _, name = meta.stem.split("/")
-        box = self.target_boxes(seq)[int(name.removeprefix("img")) - 1]
-        sample["boxes"] = tv_tensors.BoundingBoxes(
-            box[None].clone(), format=tv_tensors.BoundingBoxFormat.XYXY, canvas_size=meta.orig_size.hw,
-        )
-        sample["labels"] = torch.zeros(1, dtype=torch.int64)
-        return sample
 
 
 @register_dataset("visdrone2019_sot_challenge", tasks={Task.TRACK})
-class VisDrone2019SOTChallenge(_SequenceDataset):
+class VisDrone2019SOTChallenge(SingleObjectDataset):
     """VisDrone2019-SOT test-challenge: 112,011 frames (60 sequences); ``target_boxes()`` has the first frame only."""
 
-    folder = "visdrone2019_sot"
-    layout = {Split.TEST: {"image": Modality("test_challenge/seq")}}
+    folder         = "visdrone2019_sot"
+    layout         = {Split.TEST: {"image": Modality("test_challenge/seq")}}
+    fully_labelled = False
 
 
 @register_dataset("visdrone2020_cc", tasks={Task.COUNT})

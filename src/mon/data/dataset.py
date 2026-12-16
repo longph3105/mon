@@ -20,18 +20,22 @@ __all__ = [
     "Modality",
     "ModalityKind",
     "SharedImageDataset",
+    "SingleObjectDataset",
     "classification_layout",
     "counting_layout",
     "detection_layout",
     "paired_layout",
     "register_dataset",
     "shared_image_layout",
+    "single_object_layout",
     "unpaired_layout",
 ]
 
 import os
+import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Any, ClassVar, Literal
 
 import torch
@@ -349,6 +353,62 @@ class SharedImageDataset(FolderDataset):
             skip = {p.stem for p in missing}
             images = [p for p in images if p.stem not in skip]
         return [(p.stem, {"image": p, "objects": labels / f"{p.stem}.txt"}) for p in images]
+
+
+class SingleObjectDataset(FolderDataset):
+    """Base for single-object tracking datasets (``single_object_layout``): sequences with one target each.
+
+    A sequence is ``<split>/seq/<seq>/``: ``img/<frame>.jpg``, whose names end in the 1-based frame number, and
+    ``groundtruth.txt``, one ``x,y,w,h`` box in pixels per frame. Samples are frames, ``{"image", "boxes", "labels",
+    "meta"}`` with the target's box (label 0) and ``meta.stem`` = ``"<seq>/img/<frame>"``; ``sequences()`` and
+    ``target_boxes()`` give whole sequences.
+
+    Class attributes to set in subclasses (besides ``FolderDataset``'s):
+        fully_labelled: ``False`` when only the first frame's box is published; samples then have no ``boxes``.
+    """
+
+    fully_labelled: ClassVar[bool] = True
+
+    def sequences(self) -> dict[str, list[int]]:
+        """Sequence name → its sample indices, in frame order."""
+        return {seq: list(indices) for seq, indices in self._sequences.items()}
+
+    @cached_property
+    def _sequences(self) -> dict[str, list[int]]:
+        frames: dict[str, list[tuple[str, int]]] = {}
+        for index, (stem, _) in enumerate(self.items()):
+            frames.setdefault(stem.split("/", 1)[0], []).append((stem, index))
+        return {seq: [index for _, index in sorted(stems)] for seq, stems in frames.items()}
+
+    def target_boxes(self, seq: str) -> torch.Tensor:
+        """The target's boxes in ``seq``, one row per labelled frame: ``[N, 4]`` float32, ``XYXY`` pixels."""
+        if seq not in self._target_boxes:
+            path = self.root / self.modalities["image"].dir / seq / "groundtruth.txt"
+            rows = [[float(v) for v in line.split(",")] for line in path.read_text().splitlines() if line.strip()]
+            if any(len(row) != 4 for row in rows):
+                raise ValueError(f"{path}: expected 4 comma-separated values per line")
+            xywh = torch.tensor(rows, dtype=torch.float32).reshape(-1, 4)
+            self._target_boxes[seq] = torch.cat([xywh[:, :2], xywh[:, :2] + xywh[:, 2:]], dim=1)
+        return self._target_boxes[seq]
+
+    @cached_property
+    def _target_boxes(self) -> dict[str, torch.Tensor]:
+        return {}
+
+    def postprocess(self, sample: Sample) -> Sample:
+        if not self.fully_labelled:
+            return sample
+        meta = sample["meta"]
+        seq, _, name = meta.stem.split("/")
+        match = re.search(r"\d+$", name)
+        if match is None:
+            raise ValueError(f"{type(self).__name__}: no frame number in {meta.stem!r}")
+        box = self.target_boxes(seq)[int(match[0]) - 1]
+        sample["boxes"] = tv_tensors.BoundingBoxes(
+            box[None].clone(), format=tv_tensors.BoundingBoxFormat.XYXY, canvas_size=meta.orig_size.hw,
+        )
+        sample["labels"] = torch.zeros(1, dtype=torch.int64)
+        return sample
 
 
 class ClassFolderDataset(Dataset[Sample]):
@@ -695,6 +755,17 @@ def shared_image_layout(*splits: Split | str) -> dict[Split, dict[str, Modality]
         s: {"image": Modality(f"{s.value}/images.txt"), "objects": Modality(f"{s.value}/labels", kind="yolo")}
         for s in parsed
     }
+
+
+def single_object_layout(*splits: Split | str) -> dict[Split, dict[str, Modality]]:
+    """Layout for ``SingleObjectDataset``: ``<split>/seq/<seq>/img/`` → ``image``; boxes from ``groundtruth.txt``.
+
+    Examples:
+        >>> single_object_layout("val")[Split.VAL]["image"].dir
+        'val/seq'
+    """
+    parsed = _parse_splits("single_object_layout", splits)
+    return {s: {"image": Modality(f"{s.value}/seq")} for s in parsed}
 
 
 def unpaired_layout(*splits: Split | str) -> dict[Split, dict[str, Modality]]:

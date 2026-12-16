@@ -66,12 +66,14 @@ _EXPORTS: dict[str, str] = {
     "Modality"             : "dataset",
     "ModalityKind"         : "dataset",
     "SharedImageDataset"   : "dataset",
+    "SingleObjectDataset"  : "dataset",
     "classification_layout": "dataset",
     "counting_layout"      : "dataset",
     "detection_layout"     : "dataset",
     "paired_layout"        : "dataset",
     "register_dataset"     : "dataset",
     "shared_image_layout"  : "dataset",
+    "single_object_layout" : "dataset",
     "unpaired_layout"      : "dataset",
     # io
     "VideoInfo"            : "io",
@@ -150,6 +152,7 @@ __all__ = [
     "Sample",
     "SampleMeta",
     "SharedImageDataset",
+    "SingleObjectDataset",
     "VideoInfo",
     "VideoWriter",
     "classification_layout",
@@ -171,6 +174,7 @@ __all__ = [
     "read_yolo",
     "register_dataset",
     "shared_image_layout",
+    "single_object_layout",
     "to_numpy_hwc",
     "ua_detrac_group",
     "unpaired_layout",
@@ -197,8 +201,8 @@ if TYPE_CHECKING:  # Real imports for type checkers and IDEs; never executed.
     )
     from mon.data.dataset import (
         DATASETS, ClassFolderDataset, FolderDataset, ImageFolder, Modality, ModalityKind, SharedImageDataset,
-        classification_layout, counting_layout, detection_layout, paired_layout, register_dataset, shared_image_layout,
-        unpaired_layout,
+        SingleObjectDataset, classification_layout, counting_layout, detection_layout, paired_layout,
+        register_dataset, shared_image_layout, single_object_layout, unpaired_layout,
     )
     from mon.data.io import (
         VideoInfo, VideoWriter, iter_video_frames, read_image, to_numpy_hwc, video_info, write_image,
