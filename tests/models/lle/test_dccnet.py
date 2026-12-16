@@ -82,13 +82,13 @@ def released() -> dict:
 
 # --- Parity ---
 
-def test_released_weights_load_strictly_and_match_official():
+def test_released_weights_load_strictly_and_match_official(tolerance):
     model = DCCNet().eval()
     model.load_state_dict(released())
     with torch.no_grad():
         out = model(reference_input())
     for key in ("enhanced", "gray", "color_hist"):
-        assert_matches(out[key], OFFICIAL[key])
+        assert_matches(out[key], OFFICIAL[key], atol=tolerance(1e-6, 1e-5))
 
 
 # --- Checkpoint layout ---

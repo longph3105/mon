@@ -1,9 +1,20 @@
 """Shared fixtures."""
 
-from collections.abc import Iterator
+import platform
+from collections.abc import Callable, Iterator
 
 import pytest
 import torch
+
+
+@pytest.fixture
+def tolerance() -> Callable[[float, float], float]:
+    """``tolerance(strict, arm_linux)``: the second on Linux aarch64 (the Jetson), the first everywhere else.
+
+    The reference values were not generated there, and its float32 rounding differs from theirs.
+    """
+    arm_linux = platform.system() == "Linux" and platform.machine() == "aarch64"
+    return lambda strict, loose: loose if arm_linux else strict
 
 
 @pytest.fixture

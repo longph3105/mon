@@ -224,13 +224,13 @@ def released(member: RetinexNet_Weights) -> dict:
 # --- Parity ---
 
 @pytest.mark.parametrize("name", list(REIMPL))
-def test_checkpoints_load_strictly_and_match_the_reimplementation(name):
+def test_checkpoints_load_strictly_and_match_the_reimplementation(name, tolerance):
     model = RetinexNet().eval()
     model.load_state_dict(released(ZOO[name]))
     with torch.no_grad():
         out = model(reference_input())
     for key in ("enhanced", "reflectance", "illumination", "illumination_adjusted"):
-        assert_matches(out[key], REIMPL[name][key])
+        assert_matches(out[key], REIMPL[name][key], atol=tolerance(1e-6, 1e-5))
 
 
 def test_psnr_and_ssim_checkpoints_share_the_decomposition_net():

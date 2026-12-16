@@ -182,17 +182,17 @@ def test_released_weights_load_strictly_and_match_official_inference(name):
 
 
 @pytest.mark.parametrize(("mode", "key"), [("train", "loss"), ("eval", "loss_eval")])
-def test_loss_and_gradients_match_official(mode, key):
+def test_loss_and_gradients_match_official(mode, key, tolerance):
     model = ZeroIG().train(mode == "train")  # eval: how the official training runs after its first epoch
     model.load_state_dict(released(ZeroIG_Weights.LOL_V1))
     loss = ZeroIGLoss()(model, reference_input())
     loss.backward()
-    assert loss.item() == pytest.approx(OFFICIAL[key]["value"], rel=1e-6)
+    assert loss.item() == pytest.approx(OFFICIAL[key]["value"], rel=tolerance(1e-6, 1e-5))
     grads = stats(torch.cat([p.grad.flatten() for p in model.parameters()]))
     expected = OFFICIAL[key]["grad"]
     assert grads["shape"] == expected["shape"]
-    assert grads["sum"] == pytest.approx(expected["sum"], rel=1e-6)
-    assert grads["sumsq"] == pytest.approx(expected["sumsq"], rel=1e-6)
+    assert grads["sum"] == pytest.approx(expected["sum"], rel=tolerance(1e-6, 1e-5))
+    assert grads["sumsq"] == pytest.approx(expected["sumsq"], rel=tolerance(1e-6, 1e-5))
     assert grads["values"] == pytest.approx(expected["values"], rel=1e-5, abs=1e-6)
 
 

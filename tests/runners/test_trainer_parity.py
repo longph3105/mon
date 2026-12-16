@@ -65,7 +65,7 @@ OFFICIAL: dict = {
 }
 
 
-def test_zero_dce_loop_matches_official(tmp_path: StdPath):
+def test_zero_dce_loop_matches_official(tmp_path: StdPath, tolerance):
     for n, img in enumerate(_ref.reference_images()):
         write_image(img, tmp_path / "train" / f"{n:02d}.png")
     run = train({"model": "zero_dce", "data": str(tmp_path / "train"), "resize": None, "shuffle": False,
@@ -74,17 +74,19 @@ def test_zero_dce_loop_matches_official(tmp_path: StdPath):
     rows = list(csv.DictReader((run / "log.csv").open()))
     assert [float(r["train/loss"]) for r in rows] == pytest.approx(OFFICIAL["epoch_mean"], rel=1e-6)
     final = _ref.weight_stats(torch.load(run / "last.ckpt", weights_only=True)["model"])
-    assert final["sum"] == pytest.approx(OFFICIAL["final"]["sum"], rel=1e-5)
+    assert final["sum"] == pytest.approx(OFFICIAL["final"]["sum"], rel=tolerance(1e-5, 1e-4))
     assert final["sumsq"] == pytest.approx(OFFICIAL["final"]["sumsq"], rel=1e-6)
     assert final["values"] == pytest.approx(OFFICIAL["final"]["values"], abs=1e-7)
 
 
-def test_zero_dce_init_matches_official():
+def test_zero_dce_init_matches_official(tolerance):
     from mon.models.lle.zero_dce import ZeroDCE
 
     torch.manual_seed(_ref.SEED)
     init = _ref.weight_stats(ZeroDCE().state_dict())
-    assert init["sum"] == OFFICIAL["init"]["sum"] and init["values"] == OFFICIAL["init"]["values"]
+    tol = tolerance(0, 1e-4)        # 0: bit for bit
+    assert init["sum"] == pytest.approx(OFFICIAL["init"]["sum"], rel=tol, abs=0)
+    assert init["values"] == pytest.approx(OFFICIAL["init"]["values"], rel=tol, abs=0)
 
 
 # --- Zero-DCE++ (official loop: zero_dcepp_train_reference.py) ---
@@ -210,12 +212,14 @@ def test_sci_loop_matches_official(tmp_path: StdPath):
     assert final["values"] == pytest.approx(OFFICIAL_SCI["final"]["values"], abs=5e-4)
 
 
-def test_sci_init_matches_official():
+def test_sci_init_matches_official(tolerance):
     from mon.models.lle.sci import SCI
 
     torch.manual_seed(_sci_ref.SEED)
     init = _ref.weight_stats(SCI().state_dict())
-    assert init["sum"] == OFFICIAL_SCI["init"]["sum"] and init["values"] == OFFICIAL_SCI["init"]["values"]
+    tol = tolerance(0, 1e-4)        # 0: bit for bit
+    assert init["sum"] == pytest.approx(OFFICIAL_SCI["init"]["sum"], rel=tol, abs=0)
+    assert init["values"] == pytest.approx(OFFICIAL_SCI["init"]["values"], rel=tol, abs=0)
 
 
 # --- Zero-IG (official loop: zero_ig_train_reference.py; two epochs, the second in eval mode) ---
@@ -268,7 +272,7 @@ OFFICIAL_ZIG: dict = {
 }
 
 
-def test_zero_ig_loop_matches_official(tmp_path: StdPath):
+def test_zero_ig_loop_matches_official(tmp_path: StdPath, tolerance):
     for n, img in enumerate(_zig_ref.reference_images()):
         write_image(img, tmp_path / "train" / f"{n:02d}.png")
     run = train({"model": "zero_ig", "data": str(tmp_path / "train"), "epochs": _zig_ref.EPOCHS, "device": "cpu",
@@ -276,25 +280,28 @@ def test_zero_ig_loop_matches_official(tmp_path: StdPath):
     # The enhancer's batch norm makes the same noise as SCI's (see there), smaller over 4 steps; in eval mode
     # (epoch 2) its running statistics amplify it, though the eval-mode loss itself matches the official one
     # exactly (test_zero_ig.py). Measured 2026-11-24: epoch-1 loss within 2e-8 (relative), epoch 2 within
-    # 3.9e-5; weight sum 3.0e-5, sumsq 1.8e-6, values 3.1e-6.
+    # 3.9e-5; weight sum 3.0e-5, sumsq 1.8e-6, values 3.1e-6. On the Jetson (2026-12-16) the init already
+    # differs in the last digits: losses within 3.5e-5 and 1.5e-4, weight sum 3.4e-4, values 2.3e-5.
     rows = list(csv.DictReader((run / "log.csv").open()))
     first, second = (float(r["train/loss"]) for r in rows)
-    assert first == pytest.approx(OFFICIAL_ZIG["epoch_mean"][0], rel=1e-6)
-    assert second == pytest.approx(OFFICIAL_ZIG["epoch_mean"][1], rel=1e-4)
+    assert first == pytest.approx(OFFICIAL_ZIG["epoch_mean"][0], rel=tolerance(1e-6, 1e-4))
+    assert second == pytest.approx(OFFICIAL_ZIG["epoch_mean"][1], rel=tolerance(1e-4, 1e-3))
     final = _ref.weight_stats(torch.load(run / "last.ckpt", weights_only=True)["model"])
-    assert final["sum"] == pytest.approx(OFFICIAL_ZIG["final"]["sum"], rel=1e-4)
+    assert final["sum"] == pytest.approx(OFFICIAL_ZIG["final"]["sum"], rel=tolerance(1e-4, 1e-3))
     assert final["sumsq"] == pytest.approx(OFFICIAL_ZIG["final"]["sumsq"], rel=2e-5)
-    assert final["values"] == pytest.approx(OFFICIAL_ZIG["final"]["values"], abs=1e-5)
+    assert final["values"] == pytest.approx(OFFICIAL_ZIG["final"]["values"], abs=tolerance(1e-5, 1e-4))
 
 
-def test_zero_ig_init_matches_official():
+def test_zero_ig_init_matches_official(tolerance):
     from mon.models.lle.zero_ig import ZeroIG, _init_enhancer
 
     torch.manual_seed(_zig_ref.SEED)
     model = ZeroIG()
     _init_enhancer(model)
     init = _ref.weight_stats(model.state_dict())
-    assert init["sum"] == OFFICIAL_ZIG["init"]["sum"] and init["values"] == OFFICIAL_ZIG["init"]["values"]
+    tol = tolerance(0, 1e-4)        # 0: bit for bit
+    assert init["sum"] == pytest.approx(OFFICIAL_ZIG["init"]["sum"], rel=tol, abs=0)
+    assert init["values"] == pytest.approx(OFFICIAL_ZIG["init"]["values"], rel=tol, abs=0)
 
 
 # --- SCI++ (two alternating optimizers) ---
