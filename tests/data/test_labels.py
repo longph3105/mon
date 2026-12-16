@@ -10,7 +10,7 @@ from torchvision import tv_tensors
 from torchvision.transforms import v2
 
 from mon.core.size import Size
-from mon.data.labels import CocoAnnotations, read_coco, read_voc, read_yolo, write_yolo
+from mon.data.labels import CocoAnnotations, read_coco, read_points, read_voc, read_yolo, write_yolo
 
 H, W = 100, 200
 
@@ -240,3 +240,23 @@ def test_coco_not_a_coco_file(tmp_path: StdPath):
         read_coco(f)
     with pytest.raises(FileNotFoundError):
         read_coco(tmp_path / "missing.json")
+
+
+# --- Points ---
+
+def test_points(tmp_path: StdPath):
+    f = tmp_path / "p.txt"
+    f.write_text("10 20\n\n10 20\n30.5 40\n")
+    p = read_points(f, (H, W))
+    assert isinstance(p, tv_tensors.KeyPoints) and p.canvas_size == (H, W) and p.dtype == torch.float32
+    assert p.tolist() == [[10.0, 20.0], [10.0, 20.0], [30.5, 40.0]]
+    f.write_text("")
+    assert read_points(f, (H, W)).shape == (0, 2)
+
+
+@pytest.mark.parametrize("line", ["1", "1 2 3", "a b", "nan 1"])
+def test_points_malformed(tmp_path: StdPath, line: str):
+    f = tmp_path / "p.txt"
+    f.write_text(f"1 2\n{line}\n")
+    with pytest.raises(ValueError, match="p.txt:2"):
+        read_points(f, (H, W))

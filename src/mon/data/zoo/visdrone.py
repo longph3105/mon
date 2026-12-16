@@ -1,4 +1,4 @@
-"""VisDrone: detection and tracking in drone images and video, by the AISKYEYE team (Tianjin University).
+"""VisDrone: detection, tracking, and crowd counting in drone footage, by the AISKYEYE team (Tianjin University).
 
 VisDrone2019-DET is stored in ``visdrone2019_det/`` in the detection layout (``mon.data.dataset.detection_layout``;
 workspace ``data/rules/datasets.md``): ``<split>/images/<stem>.jpg`` (native sizes, up to 2000×1500),
@@ -22,6 +22,10 @@ VisDrone2019-SOT is stored in ``visdrone2019_sot/`` in the single-object trackin
 root's ``attributes.txt``). Samples are frames with the target's box; ``sequences()`` groups them and ``target_boxes()``
 gives a sequence's boxes. ``test`` is test-dev. Test-challenge (``visdrone2019_sot_challenge``) publishes only the
 first frame's box, so its samples have no ``boxes``.
+
+VisDrone2020-CC is stored in ``visdrone2020_cc/`` in the crowd counting layout: ``<split>/images/<seq>_<frame>.jpg``
+(1920×1080, 30 frames per sequence) and ``train/points/`` (``x y`` per head). Upstream has no test labels, so test
+samples have no ``points``.
 
 Warning:
     Images have ignored regions with unlabelled objects. The YOLO labels leave them out; the COCO
@@ -58,6 +62,7 @@ __all__ = [
     "VisDrone2019SOT",
     "VisDrone2019SOTChallenge",
     "VisDrone2019VID",
+    "VisDrone2020CC",
 ]
 
 from functools import cached_property
@@ -67,7 +72,8 @@ from torchvision import tv_tensors
 
 from mon.core.enums import Split, Task
 from mon.data.dataset import (
-    FolderDataset, Modality, SharedImageDataset, detection_layout, register_dataset, shared_image_layout,
+    FolderDataset, Modality, SharedImageDataset, counting_layout, detection_layout, register_dataset,
+    shared_image_layout,
 )
 from mon.data.structures import ClassList, Sample
 
@@ -180,3 +186,11 @@ class VisDrone2019SOTChallenge(_SequenceDataset):
 
     folder = "visdrone2019_sot"
     layout = {Split.TEST: {"image": Modality("test_challenge/seq")}}
+
+
+@register_dataset("visdrone2020_cc", tasks={Task.COUNT})
+class VisDrone2020CC(FolderDataset):
+    """VisDrone2020-CC: 2,460 train frames (82 sequences, 362,727 heads) and 900 test frames (30, no labels)."""
+
+    folder = "visdrone2020_cc"
+    layout = {**counting_layout("train"), Split.TEST: {"image": Modality("test/images")}}

@@ -21,6 +21,7 @@ __all__ = [
     "ModalityKind",
     "SharedImageDataset",
     "classification_layout",
+    "counting_layout",
     "detection_layout",
     "paired_layout",
     "register_dataset",
@@ -45,22 +46,23 @@ from mon.core.registry import Registry
 from mon.core.size import Size
 from mon.core.utils import ReadOnlyDict
 from mon.data.io import ImageMode, read_image
-from mon.data.labels import _empty_target, read_voc, read_yolo
+from mon.data.labels import _empty_target, read_points, read_voc, read_yolo
 from mon.data.structures import ClassList, Sample, SampleMeta
 
 logger = get_logger(__name__)
 
-type ModalityKind = Literal["image", "mask", "depth", "yolo", "voc"]
+type ModalityKind = Literal["image", "mask", "depth", "yolo", "voc", "points"]
 
 _IMAGE_KINDS = frozenset({"image", "mask", "depth"})
 _BOX_KINDS   = frozenset({"yolo", "voc"})
 _READABLE_IMAGE_EXTS = IMAGE_EXTENSIONS - RAW_IMAGE_EXTENSIONS - {".heic", ".heif"}
 _DEFAULT_EXTS: dict[str, frozenset[str]] = {
-    "image": _READABLE_IMAGE_EXTS,
-    "mask" : _READABLE_IMAGE_EXTS,
-    "depth": _READABLE_IMAGE_EXTS,
-    "yolo" : frozenset({".txt"}),
-    "voc"  : frozenset({".xml"}),
+    "image" : _READABLE_IMAGE_EXTS,
+    "mask"  : _READABLE_IMAGE_EXTS,
+    "depth" : _READABLE_IMAGE_EXTS,
+    "yolo"  : frozenset({".txt"}),
+    "voc"   : frozenset({".xml"}),
+    "points": frozenset({".txt"}),
 }
 
 type DatasetClass = type["FolderDataset"] | type["ClassFolderDataset"]
@@ -79,8 +81,8 @@ class Modality:
         dir: Directory relative to the dataset root; searched recursively.
         kind: ``"image"`` → ``Image`` (RGB); ``"mask"`` → ``Mask`` (class ids, nearest resize);
             ``"depth"`` → ``Image`` as stored (e.g. 16-bit); ``"yolo"``/``"voc"`` → ``boxes`` +
-            ``labels`` (+ ``scores``/``difficult``).
-        required: Every sample must have this file. Optional image modalities are left out of
+            ``labels`` (+ ``scores``/``difficult``); ``"points"`` → ``KeyPoints`` (one per object).
+        required: Every sample must have this file. Optional image and point modalities are left out of
             the sample when missing; optional box modalities yield empty boxes.
         exts: Accepted suffixes (lowercase, with dot); defaults depend on ``kind``.
     """
@@ -284,6 +286,10 @@ class FolderDataset(Dataset[Sample]):
                 if size is None:
                     size = Size.from_shape(value)
                 sample[mod_name] = value
+            elif mod.kind == "points":
+                assert size is not None
+                if path is not None:  # optional and missing: unlabelled, so no key
+                    sample[mod_name] = read_points(path, size)
             else:
                 assert size is not None  # primary (image kind) comes first; checked in _validate_layout
                 if path is None:  # optional and missing: no objects
@@ -624,6 +630,23 @@ def _parse_splits(caller: str, splits: tuple[Split | str, ...]) -> list[Split]:
     if len(set(parsed)) != len(parsed):
         raise ValueError(f"duplicate splits: {[s.value for s in parsed]}")
     return parsed
+
+
+def counting_layout(*splits: Split | str) -> dict[Split, dict[str, Modality]]:
+    """Layout for crowd counting datasets: ``<split>/images/`` → ``image``, ``<split>/points/`` → ``points``.
+
+    ``points`` is ``tv_tensors.KeyPoints`` ``[N, 2]`` in pixels, one per person (``x y`` per line of the file), so
+    the count is ``len(sample["points"])``.
+
+    Examples:
+        >>> counting_layout("train")[Split.TRAIN]["points"].dir
+        'train/points'
+    """
+    parsed = _parse_splits("counting_layout", splits)
+    return {
+        s: {"image": Modality(f"{s.value}/images"), "points": Modality(f"{s.value}/points", kind="points")}
+        for s in parsed
+    }
 
 
 def detection_layout(*splits: Split | str) -> dict[Split, dict[str, Modality]]:

@@ -13,7 +13,8 @@ Submodules (kept in sync with the code by ``tests/test_namespaces.py``):
                 detection and segmentation.                              BEVPlacement, BatchCopyPaste
     dataset     Folder-based datasets declared by their on-disk layout.  FolderDataset, ImageFolder, DATASETS
     io          Read and write images and videos.                        read_image, write_image, VideoWriter
-    labels      Read and write YOLO, VOC, and COCO box labels.           read_yolo, read_voc, read_coco, write_yolo
+    labels      Read and write YOLO, VOC, and COCO box labels, and       read_yolo, read_voc, read_coco,
+                read point labels.                                       read_points, write_yolo
     loader      Batching for dict samples and reproducible DataLoader    collate, create_dataloader
                 construction.
     structures  Class definitions and per-sample metadata.               ClassList, ClassDef, SampleMeta
@@ -66,6 +67,7 @@ _EXPORTS: dict[str, str] = {
     "ModalityKind"         : "dataset",
     "SharedImageDataset"   : "dataset",
     "classification_layout": "dataset",
+    "counting_layout"      : "dataset",
     "detection_layout"     : "dataset",
     "paired_layout"        : "dataset",
     "register_dataset"     : "dataset",
@@ -82,6 +84,7 @@ _EXPORTS: dict[str, str] = {
     # labels
     "CocoAnnotations"      : "labels",
     "read_coco"            : "labels",
+    "read_points"          : "labels",
     "read_voc"             : "labels",
     "read_yolo"            : "labels",
     "write_yolo"           : "labels",
@@ -151,6 +154,7 @@ __all__ = [
     "VideoWriter",
     "classification_layout",
     "collate",
+    "counting_layout",
     "create_dataloader",
     "crop_to",
     "detection_layout",
@@ -162,6 +166,7 @@ __all__ = [
     "paired_layout",
     "read_coco",
     "read_image",
+    "read_points",
     "read_voc",
     "read_yolo",
     "register_dataset",
@@ -192,13 +197,13 @@ if TYPE_CHECKING:  # Real imports for type checkers and IDEs; never executed.
     )
     from mon.data.dataset import (
         DATASETS, ClassFolderDataset, FolderDataset, ImageFolder, Modality, ModalityKind, SharedImageDataset,
-        classification_layout, detection_layout, paired_layout, register_dataset, shared_image_layout,
+        classification_layout, counting_layout, detection_layout, paired_layout, register_dataset, shared_image_layout,
         unpaired_layout,
     )
     from mon.data.io import (
         VideoInfo, VideoWriter, iter_video_frames, read_image, to_numpy_hwc, video_info, write_image,
     )
-    from mon.data.labels import CocoAnnotations, read_coco, read_voc, read_yolo, write_yolo
+    from mon.data.labels import CocoAnnotations, read_coco, read_points, read_voc, read_yolo, write_yolo
     from mon.data.loader import LIST_KEYS, collate, create_dataloader
     from mon.data.structures import ClassDef, ClassList, Sample, SampleMeta
     from mon.data.transforms import (

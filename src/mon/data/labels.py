@@ -1,6 +1,6 @@
-"""Read and write YOLO, VOC, and COCO box labels.
+"""Read and write YOLO, VOC, and COCO box labels, and read point labels.
 
-Every reader returns a sample-ready dict: ``"boxes"`` (``tv_tensors.BoundingBoxes``, absolute
+Every box reader returns a sample-ready dict: ``"boxes"`` (``tv_tensors.BoundingBoxes``, absolute
 ``XYXY`` pixels, float32) and ``"labels"`` (int64 class ids), plus format-specific extras.
 A missing label file can mean "no objects" (``missing_ok=True``, the YOLO convention); a
 malformed one always raises, with the file and line, so bad labels never become silent negatives.
@@ -14,6 +14,7 @@ References:
 __all__ = [
     "CocoAnnotations",
     "read_coco",
+    "read_points",
     "read_voc",
     "read_yolo",
     "write_yolo",
@@ -348,3 +349,32 @@ def read_coco(path: str | os.PathLike[str]) -> CocoAnnotations:
     if skipped:
         logger.warning("%s: skipped %d annotation(s) with non-positive width or height", where, skipped)
     return CocoAnnotations(categories=categories, images=sizes, _anns=per_image, num_skipped=skipped)
+
+
+# --- Points ---
+
+def read_points(path: str | os.PathLike[str], canvas_size: SizeLike) -> tv_tensors.KeyPoints:
+    """Read a point label file (``x y`` per line, in pixels), e.g. one head per person in crowd counting.
+
+    An empty file means no objects. Repeated points are kept, so the number of points is the labelled count.
+
+    Returns:
+        ``tv_tensors.KeyPoints`` ``[N, 2]``, float32.
+
+    Raises:
+        FileNotFoundError: Missing file.
+        ValueError: A line that isn't two finite numbers (with the file and line).
+    """
+    rows: list[list[float]] = []
+    for n, line in enumerate(Path(path).read_text().splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = [float(v) for v in line.split()]
+        except ValueError:
+            row = []
+        if len(row) != 2 or not all(math.isfinite(v) for v in row):
+            raise ValueError(f"{path}:{n}: expected 'x y', got {line!r}")
+        rows.append(row)
+    data = torch.tensor(rows, dtype=torch.float32).reshape(-1, 2)
+    return tv_tensors.KeyPoints(data, canvas_size=_size(canvas_size).hw)

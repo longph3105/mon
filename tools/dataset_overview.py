@@ -10,8 +10,8 @@ Each split gets ``<dataset root>/overview_<split>.jpg`` (``overview_<name>.jpg``
 items (``seed``), a title naming what is drawn, and a caption per tile. An existing overview is kept unless
 ``--overwrite``. Views, picked from the dataset's layout and samples:
 
-- **sample** (default): the input, with ``boxes`` (+ ``labels``, a class legend), the ``label`` class name, any
-  ``Mask`` (colorized) and other image modalities (``target``, …) side by side; caption ``<stem>``.
+- **sample** (default): the input, with ``boxes`` (+ ``labels``, a class legend), ``points``, the ``label`` class name,
+  any ``Mask`` (colorized) and other image modalities (``target``, …) side by side; caption ``<stem>``.
 - **sequence**: inputs stored as ``images/<group>/<k>`` with one target per group (``targets/<group>``), e.g. SICE
   exposures or LoLI-Street levels: one strip per group, the inputs (``--max-seq`` evenly spaced) then the target.
 - **mot_test**: MOTChallenge test splits (images only in mon): frames from ``seq/<seq>/img1/`` with the public
@@ -92,6 +92,14 @@ def draw_boxes(image: Image, boxes: Iterable[Sequence[float]], labels: Sequence[
     return out
 
 
+def draw_points(image: Image, points: Iterable[Sequence[float]], scale: float) -> Image:
+    """Draw pixel points (in the original image's pixels) on ``image``, resized by ``scale``."""
+    out = image.copy()
+    for x, y in points:
+        cv2.circle(out, (round(x * scale), round(y * scale)), max(1, image.shape[0] // 150), PALETTE[0], -1)
+    return out
+
+
 def colorize(mask: torch.Tensor) -> Image:
     """Class-id mask → BGR (a fixed color per id; 255, the usual "ignore", is black)."""
     m = mask.detach().cpu().numpy().astype(np.int64)
@@ -169,12 +177,15 @@ def sample_view(ds: Any, n: int, seed: int, name: str) -> Image:
             labels = [int(v) for v in s.get("labels", torch.zeros(len(s["boxes"]), dtype=torch.int64))]
             panel = draw_boxes(panel, s["boxes"].tolist(), labels, scale)
             cap, drawn = f"{stem} ({len(labels)})", drawn | {"boxes"}
+        if "points" in s:
+            panel = draw_points(panel, s["points"].tolist(), scale)
+            cap, drawn = f"{stem} ({len(s['points'])})", drawn | {"points"}
         if "label" in s:
             c = int(s["label"])
             cap, drawn = (classes[c] if c < len(classes) else str(c)), drawn | {"class"}
         panels = [panel]
         for key, v in s.items():
-            if key in ("image", "boxes", "labels", "label", "meta") or not isinstance(v, torch.Tensor):
+            if key in ("image", "boxes", "labels", "label", "points", "meta") or not isinstance(v, torch.Tensor):
                 continue
             if isinstance(v, tv_tensors.Mask):
                 panels.append(fit(colorize(v), TILE_H))
@@ -184,8 +195,8 @@ def sample_view(ds: Any, n: int, seed: int, name: str) -> Image:
                 continue
             drawn.add(key)
         tiles.append((hstack(panels) if len(panels) > 1 else panels[0], cap))
-    others = [k for k in drawn if k not in ("boxes", "class")]
-    what = ("boxes" if "boxes" in drawn else "class" if "class" in drawn else "")
+    others = [k for k in drawn if k not in ("boxes", "class", "points")]
+    what = next((k for k in ("boxes", "points", "class") if k in drawn), "")
     parts = (["input | " + " | ".join(sorted(others))] if others else []) + ([what] if what else [])
     return compose(tiles, f"{name}: {len(tiles)} random items (seed {seed}), {', '.join(parts) or 'images'}",
                    classes if "boxes" in drawn else ())

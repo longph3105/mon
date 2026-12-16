@@ -21,7 +21,7 @@ from torchvision import tv_tensors
 from mon.data.structures import Sample
 
 LIST_KEYS: frozenset[str] = frozenset(
-    {"boxes", "labels", "masks", "scores", "difficult", "iscrowd", "keypoints", "meta"},
+    {"boxes", "labels", "masks", "scores", "difficult", "iscrowd", "keypoints", "points", "meta"},
 )
 """Sample keys kept as per-sample lists by ``collate`` (their sizes differ between samples; ``masks`` holds
 ``[N, H, W]`` instance masks, one per box)."""

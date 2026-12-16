@@ -18,6 +18,7 @@ from mon.data.zoo.visdrone import (
     VisDrone2019SOT,
     VisDrone2019SOTChallenge,
     VisDrone2019VID,
+    VisDrone2020CC,
 )
 
 
@@ -207,3 +208,26 @@ def test_sot_real_counts():
     challenge = VisDrone2019SOTChallenge("test", root=root)
     assert len(challenge) == 112011 and len(challenge.sequences()) == 60
     assert all(len(challenge.target_boxes(seq)) == 1 for seq in challenge.sequences())
+
+
+# --- VisDrone2020-CC ---
+
+def test_cc_samples(tmp_path: StdPath):
+    assert DATASETS.get("visdrone2020_cc") is VisDrone2020CC
+    assert DATASETS.entry("visdrone2020_cc").meta["tasks"] == {Task.COUNT}
+    for split in ("train", "test"):
+        write_image(torch.zeros((3, 8, 16), dtype=torch.uint8), tmp_path / split / "images" / "00001_00001.jpg")
+    (tmp_path / "train" / "points").mkdir()
+    (tmp_path / "train" / "points" / "00001_00001.txt").write_text("3 4\n15 7\n")
+    assert VisDrone2020CC("train", root=tmp_path)[0]["points"].tolist() == [[3.0, 4.0], [15.0, 7.0]]
+    assert set(VisDrone2020CC("test", root=tmp_path)[0]) == {"image", "meta"}
+
+
+@pytest.mark.slow
+def test_cc_real_counts():
+    root = _real_root("visdrone2020_cc")
+    train = VisDrone2020CC("train", root=root)
+    assert len(train) == 2460 and len(VisDrone2020CC("test", root=root)) == 900
+    assert sum(p["points"].read_text().count("\n") for _, p in train.items()) == 362727
+    s = train[0]
+    assert s["points"].min() >= 0 and (s["points"] < torch.tensor([1920, 1080])).all()

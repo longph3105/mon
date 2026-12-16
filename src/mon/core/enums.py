@@ -119,6 +119,7 @@ class Task(AliasStrEnum):
 
     # --- High-Level ---
     CLASSIFY = "classify", "classification"
+    COUNT    = "count", "crowd_counting"
     DETECT   = "detect", "object_detection"
 
 
