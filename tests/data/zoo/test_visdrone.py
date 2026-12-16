@@ -15,6 +15,8 @@ from mon.data.zoo.visdrone import (
     VisDrone2019DETChallenge,
     VisDrone2019MOT,
     VisDrone2019MOTChallenge,
+    VisDrone2019SOT,
+    VisDrone2019SOTChallenge,
     VisDrone2019VID,
 )
 
@@ -156,3 +158,52 @@ def test_vid_real_matches_mot():
         a, b = VisDrone2019VID(split, root=root).items(), VisDrone2019MOT(split, root=mot).items()
         assert len(a) == frames and [k for k, _ in a] == [k for k, _ in b]
         assert all(p["objects"].read_bytes() == q["objects"].read_bytes() for (_, p), (_, q) in zip(a, b, strict=True))
+
+
+# --- VisDrone2019-SOT ---
+
+def _make_sequence(root: StdPath, split: str, seq: str, boxes: str, frames: int = 2) -> None:
+    for k in range(1, frames + 1):
+        write_image(torch.zeros((3, 40, 60), dtype=torch.uint8), root / split / "seq" / seq / "img" / f"img{k:07d}.jpg")
+    (root / split / "seq" / seq / "groundtruth.txt").write_text(boxes)
+
+
+def test_sot_registered():
+    assert DATASETS.get("visdrone2019_sot") is VisDrone2019SOT
+    assert DATASETS.get("visdrone2019_sot_challenge") is VisDrone2019SOTChallenge
+    assert DATASETS.entry("visdrone2019_sot").meta["tasks"] == {Task.TRACK}
+    assert DATASETS.entry("visdrone2019_sot").meta["splits"] == {Split.TRAIN, Split.VAL, Split.TEST}
+
+
+def test_sot_samples(tmp_path: StdPath):
+    _make_sequence(tmp_path, "val", "uav1_s", "1,2,10,20\n3,4,10,20\n")
+    _make_sequence(tmp_path, "val", "uav2_s", "5,6,7,8\n9,9,9,9\n")
+    (tmp_path / "val" / "seq" / "uav1_s" / "attributes.txt").write_text("0,1\n")  # not an image: ignored
+    ds = VisDrone2019SOT("val", root=tmp_path)
+    assert len(ds) == 4 and set(ds.sequences()) == {"uav1_s", "uav2_s"}
+    first, second = (ds[i] for i in ds.sequences()["uav1_s"])
+    assert first["meta"].stem == "uav1_s/img/img0000001"
+    assert first["boxes"].tolist() == [[1.0, 2.0, 11.0, 22.0]] and second["boxes"].tolist() == [[3.0, 4.0, 13.0, 24.0]]
+    assert first["labels"].tolist() == [0] and first["boxes"].canvas_size == (40, 60)
+    first["boxes"][0, 0] = -1  # a sample's box is a copy
+    assert ds.target_boxes("uav1_s")[0].tolist() == [1.0, 2.0, 11.0, 22.0]
+
+
+def test_sot_challenge_has_first_box_only(tmp_path: StdPath):
+    _make_sequence(tmp_path, "test_challenge", "uav3_s", "1,2,10,20\n")
+    ds = VisDrone2019SOTChallenge("test", root=tmp_path)
+    assert len(ds) == 2 and set(ds[0]) == {"image", "meta"}
+    assert ds.target_boxes("uav3_s").tolist() == [[1.0, 2.0, 11.0, 22.0]]
+
+
+@pytest.mark.slow
+def test_sot_real_counts():
+    root = _real_root("visdrone2019_sot")
+    assert len((root / "attributes.txt").read_text().splitlines()) == 12
+    for split, seqs, frames in (("train", 86, 69941), ("val", 11, 7046), ("test", 35, 32922)):
+        ds = VisDrone2019SOT(split, root=root)
+        assert len(ds) == frames and len(ds.sequences()) == seqs
+        assert all(len(ds.target_boxes(seq)) == len(indices) for seq, indices in ds.sequences().items())
+    challenge = VisDrone2019SOTChallenge("test", root=root)
+    assert len(challenge) == 112011 and len(challenge.sequences()) == 60
+    assert all(len(challenge.target_boxes(seq)) == 1 for seq in challenge.sequences())

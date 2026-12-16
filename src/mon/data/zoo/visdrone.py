@@ -17,6 +17,12 @@ VisDrone2019-VID (video detection) has the same frames and labels as MOT, so ``v
 labels, and ``<split>/images.txt`` names the frames in ``visdrone2019_mot``, which must be extracted next to it. Its
 test-challenge frames are ``visdrone2019_mot_challenge``.
 
+VisDrone2019-SOT is stored in ``visdrone2019_sot/`` in the single-object tracking layout: ``<split>/seq/<seq>/`` holds
+``img/<frame>.jpg``, ``groundtruth.txt`` (one ``x,y,w,h`` box per frame), and ``attributes.txt`` (12 flags, named in the
+root's ``attributes.txt``). Samples are frames with the target's box; ``sequences()`` groups them and ``target_boxes()``
+gives a sequence's boxes. ``test`` is test-dev. Test-challenge (``visdrone2019_sot_challenge``) publishes only the
+first frame's box, so its samples have no ``boxes``.
+
 Warning:
     Images have ignored regions with unlabelled objects. The YOLO labels leave them out; the COCO
     ``<split>/annotations.json`` has them as ``iscrowd`` boxes, so use it for scoring. 28 of the 548 val images come
@@ -24,7 +30,9 @@ Warning:
     clip number with train or val. ``visdrone2019_mot`` uses some of the same clips with other splits:
     ``visdrone2019_det`` train includes near-identical frames of its val and test sequences, so never evaluate a model
     trained on one of them on the other. Consecutive video frames are near-duplicates: split by sequence, not by frame.
-    ``visdrone2019_vid`` and ``visdrone2019_mot`` are the same data: never count both.
+    ``visdrone2019_vid`` and ``visdrone2019_mot`` are the same data: never count both. In ``visdrone2019_sot``, 24 test
+    frames are also in its test-challenge, and train sequences ``uav0000148_00840_s`` and ``uav0000149_00317_s`` share
+    807 frames.
 
 Examples:
     >>> from mon.core.enums import Split, Task
@@ -47,14 +55,21 @@ __all__ = [
     "VisDrone2019DETChallenge",
     "VisDrone2019MOT",
     "VisDrone2019MOTChallenge",
+    "VisDrone2019SOT",
+    "VisDrone2019SOTChallenge",
     "VisDrone2019VID",
 ]
+
+from functools import cached_property
+
+import torch
+from torchvision import tv_tensors
 
 from mon.core.enums import Split, Task
 from mon.data.dataset import (
     FolderDataset, Modality, SharedImageDataset, detection_layout, register_dataset, shared_image_layout,
 )
-from mon.data.structures import ClassList
+from mon.data.structures import ClassList, Sample
 
 CLASSES = ["pedestrian", "people", "bicycle", "car", "van", "truck", "tricycle", "awning-tricycle", "bus", "motor"]
 
@@ -104,3 +119,64 @@ class VisDrone2019VID(SharedImageDataset):
     layout       = shared_image_layout("train", "val", "test")
     image_source = "visdrone2019_mot"
     classes      = ClassList.from_names(CLASSES)
+
+
+class _SequenceDataset(FolderDataset):
+    """Frames of single-object tracking sequences: ``<split>/seq/<seq>/img/<frame>.jpg`` with ``groundtruth.txt``."""
+
+    def sequences(self) -> dict[str, list[int]]:
+        """Sequence name → its sample indices, in frame order."""
+        return {seq: list(indices) for seq, indices in self._sequences.items()}
+
+    @cached_property
+    def _sequences(self) -> dict[str, list[int]]:
+        frames: dict[str, list[tuple[str, int]]] = {}
+        for index, (stem, _) in enumerate(self.items()):
+            frames.setdefault(stem.split("/", 1)[0], []).append((stem, index))
+        return {seq: [index for _, index in sorted(stems)] for seq, stems in frames.items()}
+
+    def target_boxes(self, seq: str) -> torch.Tensor:
+        """The target's boxes in ``seq``, one row per labelled frame: ``[N, 4]`` float32, ``XYXY`` pixels."""
+        if seq not in self._target_boxes:
+            path = self.root / self.modalities["image"].dir / seq / "groundtruth.txt"
+            rows = [[float(v) for v in line.split(",")] for line in path.read_text().splitlines() if line.strip()]
+            if any(len(row) != 4 for row in rows):
+                raise ValueError(f"{path}: expected 4 comma-separated values per line")
+            xywh = torch.tensor(rows, dtype=torch.float32).reshape(-1, 4)
+            self._target_boxes[seq] = torch.cat([xywh[:, :2], xywh[:, :2] + xywh[:, 2:]], dim=1)
+        return self._target_boxes[seq]
+
+    @cached_property
+    def _target_boxes(self) -> dict[str, torch.Tensor]:
+        return {}
+
+
+@register_dataset("visdrone2019_sot", tasks={Task.TRACK})
+class VisDrone2019SOT(_SequenceDataset):
+    """VisDrone2019-SOT: 69,941 train / 7,046 val / 32,922 test frames (86 / 11 / 35 sequences), one target each.
+
+    Samples are ``{"image", "boxes", "labels", "meta"}`` with one box (class ``target``); ``meta.stem`` is
+    ``"<seq>/img/<frame>"``.
+    """
+
+    folder  = "visdrone2019_sot"
+    layout  = {s: {"image": Modality(f"{s.value}/seq")} for s in (Split.TRAIN, Split.VAL, Split.TEST)}
+    classes = ClassList.from_names(["target"])
+
+    def postprocess(self, sample: Sample) -> Sample:
+        meta = sample["meta"]
+        seq, _, name = meta.stem.split("/")
+        box = self.target_boxes(seq)[int(name.removeprefix("img")) - 1]
+        sample["boxes"] = tv_tensors.BoundingBoxes(
+            box[None].clone(), format=tv_tensors.BoundingBoxFormat.XYXY, canvas_size=meta.orig_size.hw,
+        )
+        sample["labels"] = torch.zeros(1, dtype=torch.int64)
+        return sample
+
+
+@register_dataset("visdrone2019_sot_challenge", tasks={Task.TRACK})
+class VisDrone2019SOTChallenge(_SequenceDataset):
+    """VisDrone2019-SOT test-challenge: 112,011 frames (60 sequences); ``target_boxes()`` has the first frame only."""
+
+    folder = "visdrone2019_sot"
+    layout = {Split.TEST: {"image": Modality("test_challenge/seq")}}
