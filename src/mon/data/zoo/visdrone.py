@@ -1,4 +1,4 @@
-"""VisDrone: object detection in drone images, by the AISKYEYE team (Tianjin University).
+"""VisDrone: detection and tracking in drone images and video, by the AISKYEYE team (Tianjin University).
 
 VisDrone2019-DET is stored in ``visdrone2019_det/`` in the detection layout (``mon.data.dataset.detection_layout``;
 workspace ``data/rules/datasets.md``): ``<split>/images/<stem>.jpg`` (native sizes, up to 2000×1500),
@@ -7,17 +7,27 @@ occlusion). ``test`` is upstream's test-dev. Test-challenge has no labels upstre
 (``visdrone2019_det_challenge``, stored in ``visdrone2019_det/test_challenge/``). The upstream label files are kept in
 ``<split>/visdrone/`` for the official toolkit and not read here.
 
+VisDrone2019-MOT is stored in ``visdrone2019_mot/`` in the tracking layout; VisDrone2019-VID (video detection) is the
+same files, so it has no id of its own. Each sequence is ``<split>/seq/<seq>/`` (``img1/<frame>.jpg``, upstream's labels
+as ``gt/gt.txt``, ``seqinfo.ini``), and the labelled splits add the detection view:
+``<split>/images/<seq>_<frame>.jpg``, ``<split>/labels/`` (YOLO) and ``<split>/annotations.json`` (COCO, with track
+ids). Samples here are frames; track ids are not loaded. ``test`` is test-dev, and the unlabelled test-challenge is
+``visdrone2019_mot_challenge``.
+
 Warning:
     Images have ignored regions with unlabelled objects. The YOLO labels leave them out; the COCO
     ``<split>/annotations.json`` has them as ``iscrowd`` boxes, so use it for scoring. 28 of the 548 val images come
     from clips (stem prefix) that also have train images, so val scores may be slightly optimistic; test shares no
-    clip number with train or val. VisDrone2019-MOT and -VID use some of the same clips with other splits: train
-    images here include frames of MOT val and test-dev sequences.
+    clip number with train or val. ``visdrone2019_mot`` uses some of the same clips with other splits:
+    ``visdrone2019_det`` train includes near-identical frames of its val and test sequences, so never evaluate a model
+    trained on one of them on the other. Consecutive video frames are near-duplicates: split by sequence, not by frame.
 
 Examples:
     >>> from mon.core.enums import Split, Task
     >>> from mon.data.dataset import DATASETS
     >>> {"visdrone2019_det", "visdrone2019_det_challenge"} <= set(DATASETS.names(tasks=Task.DETECT))
+    True
+    >>> {"visdrone2019_mot", "visdrone2019_mot_challenge"} <= set(DATASETS.names(tasks=Task.TRACK))
     True
     >>> VisDrone2019DET.splits() == {Split.TRAIN, Split.VAL, Split.TEST} and len(VisDrone2019DET.classes)
     10
@@ -25,12 +35,14 @@ Examples:
 References:
     - Zhu et al., "Detection and Tracking Meet Drones Challenge", IEEE TPAMI 2021.
       https://github.com/VisDrone/VisDrone-Dataset
-    - Built by ``make_visdrone2019_det.sh`` inside the dataset folder.
+    - Built by ``make_visdrone2019_det.sh`` and ``make_visdrone2019_mot.sh`` inside each dataset folder.
 """
 
 __all__ = [
     "VisDrone2019DET",
     "VisDrone2019DETChallenge",
+    "VisDrone2019MOT",
+    "VisDrone2019MOTChallenge",
 ]
 
 from mon.core.enums import Split, Task
@@ -55,3 +67,23 @@ class VisDrone2019DETChallenge(FolderDataset):
 
     folder = "visdrone2019_det"
     layout = {Split.TEST: {"image": Modality("test_challenge/images")}}
+
+
+@register_dataset("visdrone2019_mot", tasks={Task.TRACK, Task.DETECT})
+class VisDrone2019MOT(FolderDataset):
+    """VisDrone2019-MOT (= -VID): 24,201 train / 2,846 val / 6,635 test frames (56 / 7 / 17 sequences), 10 classes.
+
+    1,105,516 / 114,132 / 307,799 boxes; ``meta.stem`` is ``"<seq>_<frame>"``.
+    """
+
+    folder  = "visdrone2019_mot"
+    layout  = detection_layout("train", "val", "test")
+    classes = ClassList.from_names(CLASSES)
+
+
+@register_dataset("visdrone2019_mot_challenge", tasks={Task.TRACK, Task.DETECT})
+class VisDrone2019MOTChallenge(FolderDataset):
+    """VisDrone2019-MOT test-challenge: 6,333 frames (16 sequences) without labels; stem ``"<seq>/img1/<frame>"``."""
+
+    folder = "visdrone2019_mot"
+    layout = {Split.TEST: {"image": Modality("test_challenge/seq")}}

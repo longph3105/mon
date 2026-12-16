@@ -10,12 +10,17 @@ from mon.core.enums import Split, Task
 from mon.core.path import datasets_dir
 from mon.data.dataset import DATASETS
 from mon.data.io import write_image
-from mon.data.zoo.visdrone import VisDrone2019DET, VisDrone2019DETChallenge
+from mon.data.zoo.visdrone import (
+    VisDrone2019DET,
+    VisDrone2019DETChallenge,
+    VisDrone2019MOT,
+    VisDrone2019MOTChallenge,
+)
 
 
-def _real_root() -> StdPath:
+def _real_root(name: str = "visdrone2019_det") -> StdPath:
     try:
-        root = datasets_dir() / "visdrone2019_det"
+        root = datasets_dir() / name
     except RuntimeError:
         pytest.skip("DATA_DIR / DATASETS_DIR not set")
     if not (root / "train").is_dir():
@@ -75,3 +80,46 @@ def test_real_splits_disjoint():
     root = _real_root()
     stems = [{p.stem for p in (root / d / "images").iterdir()} for d in ("train", "val", "test", "test_challenge")]
     assert len(set.union(*stems)) == sum(map(len, stems))
+
+
+# --- VisDrone2019-MOT ---
+
+def test_mot_registered():
+    assert DATASETS.get("visdrone2019_mot") is VisDrone2019MOT
+    assert DATASETS.get("visdrone2019_mot_challenge") is VisDrone2019MOTChallenge
+    assert DATASETS.entry("visdrone2019_mot").meta["tasks"] == {Task.TRACK, Task.DETECT}
+    assert DATASETS.entry("visdrone2019_mot").meta["splits"] == {Split.TRAIN, Split.VAL, Split.TEST}
+    assert VisDrone2019MOT.classes.names == VisDrone2019DET.classes.names
+
+
+def test_mot_loads_synthetic_folder(tmp_path: StdPath):
+    frame = torch.zeros((3, 40, 60), dtype=torch.uint8)
+    write_image(frame, tmp_path / "val" / "images" / "uav1_v_0000001.jpg")
+    (tmp_path / "val" / "labels").mkdir(parents=True)
+    (tmp_path / "val" / "labels" / "uav1_v_0000001.txt").write_text("3 0.5 0.5 0.2 0.5\n")
+    write_image(frame, tmp_path / "test_challenge" / "seq" / "uav2_v" / "img1" / "0000001.jpg")
+    (tmp_path / "test_challenge" / "seq" / "uav2_v" / "seqinfo.ini").write_text("[Sequence]\n")  # ignored
+    s = VisDrone2019MOT("val", root=tmp_path)[0]
+    assert s["labels"].tolist() == [3] and s["boxes"].tolist() == [[24.0, 10.0, 36.0, 30.0]]
+    t = VisDrone2019MOTChallenge("test", root=tmp_path)
+    assert len(t) == 1 and set(t[0]) == {"image", "meta"} and t[0]["meta"].stem == "uav2_v/img1/0000001"
+
+
+@pytest.mark.slow
+def test_mot_real_counts():
+    root = _real_root("visdrone2019_mot")
+    assert (root / "classes.txt").read_text().splitlines() == list(VisDrone2019MOT.classes.names)
+    for split, seqs, frames, boxes in (("train", 56, 24201, 1105516), ("val", 7, 2846, 114132),
+                                       ("test", 17, 6635, 307799)):
+        assert len(list((root / split / "seq").iterdir())) == seqs
+        ds = VisDrone2019MOT(split, root=root)
+        assert len(ds) == frames
+        assert sum(p["objects"].read_text().count("\n") for _, p in ds.items()) == boxes
+    assert len(VisDrone2019MOTChallenge("test", root=root)) == 6333
+
+
+@pytest.mark.slow
+def test_mot_real_sequences_disjoint():
+    root = _real_root("visdrone2019_mot")
+    seqs = [{p.name for p in (root / d / "seq").iterdir()} for d in ("train", "val", "test", "test_challenge")]
+    assert len(set.union(*seqs)) == sum(map(len, seqs)) == 96
