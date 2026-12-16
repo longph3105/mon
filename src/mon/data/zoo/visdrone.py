@@ -25,7 +25,8 @@ first frame's box, so its samples have no ``boxes``.
 
 VisDrone2020-CC is stored in ``visdrone2020_cc/`` in the crowd counting layout: ``<split>/images/<seq>_<frame>.jpg``
 (1920×1080, 30 frames per sequence) and ``train/points/`` (``x y`` per head). Upstream has no test labels, so test
-samples have no ``points``.
+samples have no ``points``. Its images are every tenth frame of ``dronecrowd``, in the same splits, which has the test
+labels: never count both.
 
 Warning:
     Images have ignored regions with unlabelled objects. The YOLO labels leave them out; the COCO

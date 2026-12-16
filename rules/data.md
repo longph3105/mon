@@ -24,7 +24,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
   - Image classification (`cifar10`, `cifar100`, `mnist`, `fashion_mnist`): `<split>/<class>/<index>.png` plus `classes.txt` listing class names in label-ID order; classes subclass `ClassFolderDataset` with `classification_layout(...)`.
   - Shared images (`lvis`, `visdrone2019_vid`): no images of their own; `<split>/images.txt` names them in another dataset, which must be extracted next to this one. Classes subclass `SharedImageDataset` with `shared_image_layout(...)` and set `image_source`.
   - Single-object tracking (`visdrone2019_sot`, `uavdt_sot`): `<split>/seq/<seq>/img/` plus `groundtruth.txt`. Classes subclass `SingleObjectDataset` with `single_object_layout(...)`; set `fully_labelled = False` when only the first frame's box is published.
-  - Crowd counting (`visdrone2020_cc`, `dronergbt`): `<split>/images/` and `<split>/points/` (`x y` per person, in pixels), with `counting_layout(...)`.
+  - Crowd counting (`dronecrowd`, `dronergbt`, `visdrone2020_cc`): `<split>/images/` and `<split>/points/` (`x y` per person, in pixels), with `counting_layout(...)`.
   - Other layouts: `layout` built from `Modality(dir, kind)`, where `kind` is `image`, `mask`, `depth`, `yolo`, `voc`, or `points`.
 - **Options:** `root=` loads a copy outside `DATASETS_DIR`; `on_missing="skip"` drops samples with a missing file instead of raising.
 
