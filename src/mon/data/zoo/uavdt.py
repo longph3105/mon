@@ -9,11 +9,12 @@ is ``<split>/seq/<seq>/`` (``img1/img<NNNNNN>.jpg``, the official labels in ``gt
 (``mon.data.dataset.SingleObjectDataset``): 50 other sequences, test only, with one labelled vehicle per frame.
 
 Warning:
-    Never use ``uavdt_sot`` for detection: the other vehicles in its frames are unlabelled. 274 frames of its ``S0301``
-    are byte-identical to frames of ``uavdt`` train's ``M0202``. ``uavdt`` has ignored regions with unlabelled vehicles:
-    the YOLO labels leave them out; the COCO files have them as ``iscrowd`` boxes, so use those for scoring. Upstream left
-    frames 572–885 of train's ``M0207`` (busy traffic) and 831–842 of test's ``M0203`` unlabelled, with no ignored region:
-    drop the first from training. Consecutive frames are near-duplicates: split by sequence, not by frame.
+    Never use ``uavdt_sot`` for detection: the other vehicles in its frames are unlabelled. 274 frames of its
+    ``S0301`` are byte-identical to frames of ``uavdt`` train's ``M0202``. ``uavdt`` has ignored regions with
+    unlabelled vehicles: the YOLO labels leave them out; the COCO files have them as ``iscrowd`` boxes, so use those
+    for scoring. Upstream left frames 572–885 of train's ``M0207`` (busy traffic) and 831–842 of test's ``M0203``
+    unlabelled, with no ignored region: drop the first from training. Consecutive frames are near-duplicates: split
+    by sequence, not by frame.
 
 Examples:
     >>> from mon.core.enums import Split, Task
