@@ -1,7 +1,7 @@
 """Concrete datasets, each a short ``FolderDataset`` declaration.
 
 One module per upstream dataset family, named after its id (``lol``: ``lol_v1``, ``lol_v2_real``;
-``mot``: ``mot16``, ``mot20``; ``exdark``: ``exdark``), never by task: a dataset's tasks are its
+``mot``: ``mot16``, ``mot17``, ``mot20``; ``exdark``: ``exdark``), never by task: a dataset's tasks are its
 ``register_dataset(..., tasks=...)`` tags, and ``DATASETS.names(tasks=...)`` lists them. Shared
 layouts live in ``mon.data.dataset``; shared label definitions in their family's module
 (``cityscapes``).

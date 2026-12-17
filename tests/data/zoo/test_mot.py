@@ -9,7 +9,7 @@ from mon.core.enums import Split, Task
 from mon.core.path import datasets_dir
 from mon.data.dataset import DATASETS
 from mon.data.io import write_image
-from mon.data.zoo.mot import MOT16, MOT20
+from mon.data.zoo.mot import MOT16, MOT17, MOT20
 
 
 CLASSES = {"mot16": MOT16, "mot20": MOT20}
@@ -36,6 +36,44 @@ def test_loads_synthetic_folder(tmp_path: StdPath):
     assert s["boxes"].tolist() == [[24.0, 10.0, 36.0, 30.0]]
     t = MOT16("test", root=tmp_path)
     assert len(t) == 1 and set(t[0]) == {"image", "meta"} and t[0]["meta"].stem == "MOT16-01/img1/000001"
+
+
+def test_mot17_registered():
+    assert DATASETS.get("mot17") is MOT17
+    assert DATASETS.entry("mot17").meta["tasks"] == {Task.TRACK, Task.DETECT}
+    assert DATASETS.entry("mot17").meta["splits"] == {Split.TRAIN}
+
+
+def test_mot17_reads_images_from_mot16(tmp_path: StdPath):
+    image = tmp_path / "mot16" / "train" / "images" / "MOT16-02_000001.jpg"
+    write_image(torch.zeros(3, 40, 60, dtype=torch.uint8), image)
+    root = tmp_path / "mot17"
+    (root / "train" / "labels").mkdir(parents=True)
+    (root / "train" / "images.txt").write_text("mot16/train/images/MOT16-02_000001.jpg\n")
+    (root / "train" / "labels" / "MOT16-02_000001.txt").write_text("0 0.5 0.5 0.2 0.5\n")
+    s = MOT17("train", root=root)[0]
+    assert s["labels"].tolist() == [0] and s["boxes"].tolist() == [[24.0, 10.0, 36.0, 30.0]]
+    assert s["meta"].stem == "MOT16-02_000001"
+    image.unlink()
+    with pytest.raises(FileNotFoundError, match="come from `mot16`, extracted next to `mot17`"):
+        MOT17("train", root=root)
+
+
+@pytest.mark.slow
+def test_mot17_real_counts_and_boxes():
+    try:
+        root = datasets_dir() / "mot17"
+    except RuntimeError:
+        pytest.skip("DATA_DIR / DATASETS_DIR not set")
+    if not root.is_dir() or not (root.parent / "mot16").is_dir():
+        pytest.skip("mot17 and mot16 not both on this machine")
+    train = MOT17("train", root=root)
+    assert len(train) == 5316
+    rows = [line.split() for _, p in train.items() for line in p["objects"].read_text().splitlines() if line.strip()]
+    assert len(rows) == 112295 and {r[0] for r in rows} == {"0"}
+    for cx, cy, w, h in (map(float, r[1:]) for r in rows):  # clipped to the frame by make_mot17.sh
+        assert 0 < w <= 1 and 0 < h <= 1 and cx - w / 2 > -1e-6 and cx + w / 2 < 1 + 1e-6
+        assert cy - h / 2 > -1e-6 and cy + h / 2 < 1 + 1e-6
 
 
 @pytest.mark.slow
