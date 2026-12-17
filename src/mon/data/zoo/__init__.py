@@ -15,6 +15,6 @@ __all__: list[str] = []
 from mon.data.zoo import (  # noqa: F401
     bdd100k, bmd_45, cifar, cityscapes, coco, crowdhuman, darkface, dronecrowd, dronergbt, exdark, fisheye8k, gopro,
     haze, hcmaicity, idd, imagenet, indraeye, lcdp, llvip, lol, lol_blur, loli_street, lsrw, lvis, mit_5k, mnist,
-    mot, msec, nightcity, ntire, rain13k, realblur, reside, sice, snow100k, testkit, traffic_cam, ua_detrac, uavdt,
-    uhd_ll, unpaired_lol, visdrone, weather, widerface, widerperson, ydld,
+    mot, msec, neurop, nightcity, ntire, rain13k, realblur, reside, sice, snow100k, testkit, traffic_cam, ua_detrac,
+    uavdt, uhd_ll, unpaired_lol, visdrone, weather, widerface, widerperson, ydld,
 )
