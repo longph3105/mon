@@ -13,7 +13,8 @@ Inputs can be ``uint16`` while targets are ``uint8``: scale each by its own rang
 
 Warning:
     ``fivek_dark`` and ``fivek_lite`` hold the same 5,000 photos under the same numbers, split differently: 451
-    test photos of each are in the other's train split. ``mit_5k``, ``msec``, and ``lcdp`` are FiveK photos too.
+    test photos of each are in the other's train split. Photo ``nnnn`` is FiveK's ``annnn``, so they share photos
+    with ``mit_5k``, ``msec``, and ``lcdp`` across splits (e.g. 893 ``mit_5k`` test photos in ``fivek_dark`` train).
     Never evaluate a model trained on one of them on another's test split. The ``ppr10k_*`` sets share their
     inputs: never count them as separate data, and never re-split them by image (split by group).
 

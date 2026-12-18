@@ -12,6 +12,8 @@ Warning:
     rendered is not recorded), so absolute scores differ from papers' own renderings (e.g. 480p
     Lightroom exports). FiveK inputs are not systematically dark: it is a retouching benchmark,
     and SCI's "MIT" set (500 / 100, its own selection and rendering) is not reproduced here.
+    ``fivek_dark`` and ``fivek_lite`` (FiveK number ``nnnn`` = ``annnn``) split FiveK differently too: 893 and
+    901 ``mit_5k`` test photos are in their train splits. Never evaluate a model trained on one on another's test.
 
 Examples:
     >>> from mon.core.enums import Split, Task

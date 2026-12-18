@@ -9,7 +9,8 @@ long side 1440–1920 px, each input the size of its reference. Stored in the no
 Warning:
     Same FiveK photos as ``msec`` and ``mit_5k``, split differently: 189 ``lcdp`` train scenes are in ``msec``
     test and 150 ``lcdp`` test scenes in ``msec`` train (176 and 157 with ``mit_5k``). Never evaluate a model
-    trained on one of them on another's test split. Three upstream train names carry `` (1)`` or
+    trained on one of them on another's test split. ``fivek_dark`` and ``fivek_lite`` train
+    hold 196 and 192 ``lcdp`` test scenes. Three upstream train names carry `` (1)`` or
     `` (original)`` (one file per scene, kept).
 
 Examples:

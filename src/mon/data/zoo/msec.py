@@ -16,7 +16,8 @@ its exposures and two of another scene's, drawn at each read (UEC's training dat
 Warning:
     Every scene is a FiveK photo, and ``mit_5k`` splits FiveK differently: 692 ``msec`` train scenes are
     in ``mit_5k`` test and 822 ``msec`` test scenes in ``mit_5k`` train. Never evaluate a model trained
-    on one of them on the other's test split. The five exposures of a scene share a target, so never
+    on one of them on the other's test split. ``fivek_dark`` train has 1,055 ``msec`` test scenes and ``fivek_lite``
+    train 706 (``msec`` train holds none of ``fivek_lite`` test). The five exposures of a scene share a target, so never
     re-split randomly by image. Upstream reports test scores per expert; the ``msec_expert_*`` variants
     reuse ``msec``'s test inputs: never count them as separate test sets.
 
