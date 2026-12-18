@@ -34,7 +34,7 @@ Part of the `code/mon/` rules ([`AGENTS.md`](../AGENTS.md), Routing), in additio
 - Image-like values are `torchvision.tv_tensors` (`Image`, `Mask`), kept as stored on disk: 8-bit files load as `uint8`, 16-bit as `uint16`, and nothing is scaled.
 - `meta` is a `SampleMeta`: index, stem, split, source paths, and `orig_size` (the size before transforms).
 - **Points:** `points` is a `KeyPoints` `[N, 2]` in pixels, one per person, so the count is `len(sample["points"])`.
-- **Single-object tracking:** samples are frames with the target's box (label 0); `sequences()` groups sample indices by sequence, and `target_boxes(seq)` returns a sequence's boxes.
+- **Single-object tracking:** Samples are frames with the target's box (label 0); `sequences()` groups sample indices by sequence, and `target_boxes(seq)` returns a sequence's boxes.
 - **Classification:** `label` is a scalar `int64`; `meta.stem` is `"<class>/<index>"` (`<index>`: position in the upstream split). MNIST and Fashion-MNIST load as single-channel grayscale (`image_mode = "gray"`), CIFAR as RGB. CIFAR-100 contains 26 groups of byte-identical images, some with conflicting labels (`mon.data.zoo.cifar`).
 
 ## Transforms
